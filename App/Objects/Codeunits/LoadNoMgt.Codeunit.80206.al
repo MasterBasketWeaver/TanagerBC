@@ -330,6 +330,48 @@ codeunit 80206 "BA Load No. Mgt."
     end;
 
 
+    // Posting copies the unposted header's Load No. (Nalashaa fills it from the invoice's Pre-Assigned No., often a
+    // draft INV number). Only a blank or document-number value is replaced, and never by a document number.
+    // The caller's record is refreshed because Sales-Post modifies it again in FinalizePosting.
+    procedure UpdatePostedSalesCrMemoLoadNo(var SalesCrMemoHeader: Record "Sales Cr.Memo Header"; LoadNo: Code[20])
+    var
+        RecRef: RecordRef;
+    begin
+        RecRef.GetTable(SalesCrMemoHeader);
+        if not ReplacePostedHeaderLoadNo(RecRef, PopulateEntryLoadNos.SalesCreditMemoLoadNoFieldNo(), LoadNo, SalesCrMemoHeader."No.", SalesCrMemoHeader."Pre-Assigned No. Series") then
+            exit;
+        RecRef.SetTable(SalesCrMemoHeader);
+    end;
+
+    procedure UpdatePostedPurchCrMemoLoadNo(var PurchCrMemoHdr: Record "Purch. Cr. Memo Hdr."; LoadNo: Code[20])
+    var
+        RecRef: RecordRef;
+    begin
+        RecRef.GetTable(PurchCrMemoHdr);
+        if not ReplacePostedHeaderLoadNo(RecRef, PopulateEntryLoadNos.PurchaseCreditMemoLoadNoFieldNo(), LoadNo, PurchCrMemoHdr."No.", PurchCrMemoHdr."Pre-Assigned No. Series") then
+            exit;
+        RecRef.SetTable(PurchCrMemoHdr);
+    end;
+
+    local procedure ReplacePostedHeaderLoadNo(var RecRef: RecordRef; LoadNoFieldNo: Integer; LoadNo: Code[20]; DocumentNo: Code[20]; NoSeriesCode: Code[20]): Boolean
+    var
+        CurrentLoadNo: Code[20];
+    begin
+        if not RecRef.FieldExist(LoadNoFieldNo) then
+            exit(false);
+        if IsDocumentNo(LoadNo, DocumentNo, NoSeriesCode) then
+            exit(false);
+        CurrentLoadNo := RecRef.Field(LoadNoFieldNo).Value();
+        if CurrentLoadNo = LoadNo then
+            exit(false);
+        if not IsDocumentNo(CurrentLoadNo, DocumentNo, NoSeriesCode) then
+            exit(false);
+        RecRef.Field(LoadNoFieldNo).Value(LoadNo);
+        RecRef.Modify(false);
+        exit(true);
+    end;
+
+
     procedure SetCustLedgerEntryLoadNo(EntryNo: Integer; LoadNo: Code[20])
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";

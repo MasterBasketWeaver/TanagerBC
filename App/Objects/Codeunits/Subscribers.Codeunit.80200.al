@@ -51,15 +51,21 @@ codeunit 80200 "BA Subscribers"
     local procedure PurchPostOnRunOnBeforeFinalizePosting(var PurchInvHeader: Record "Purch. Inv. Header"; var PurchCrMemoHdr: Record "Purch. Cr. Memo Hdr.")
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
+        LoadNo: Code[20];
+        PreAssignedNo: Code[20];
     begin
         if not LoadNoFieldsExist(false) then
             exit;
         if PurchInvHeader."No." <> '' then
             if VendorLedgerEntry.Get(PurchInvHeader."Vendor Ledger Entry No.") then
                 SetPostedVendorLedgerEntryLoadNo(VendorLedgerEntry, LoadNoMgt.ResolvePurchInvoiceLoadNo(PurchInvHeader), PurchInvHeader."Pre-Assigned No.");
-        if PurchCrMemoHdr."No." <> '' then
+        if PurchCrMemoHdr."No." <> '' then begin
+            LoadNo := LoadNoMgt.ResolvePurchCrMemoLoadNo(PurchCrMemoHdr);
+            PreAssignedNo := PurchCrMemoHdr."Pre-Assigned No.";
+            LoadNoMgt.UpdatePostedPurchCrMemoLoadNo(PurchCrMemoHdr, LoadNo);
             if VendorLedgerEntry.Get(PurchCrMemoHdr."Vendor Ledger Entry No.") then
-                SetPostedVendorLedgerEntryLoadNo(VendorLedgerEntry, LoadNoMgt.ResolvePurchCrMemoLoadNo(PurchCrMemoHdr), PurchCrMemoHdr."Pre-Assigned No.");
+                SetPostedVendorLedgerEntryLoadNo(VendorLedgerEntry, LoadNo, PreAssignedNo);
+        end;
     end;
 
     // The posted document's own entry and G/L rows take the resolved load. The entry that closed it is filled
@@ -124,15 +130,21 @@ codeunit 80200 "BA Subscribers"
     local procedure SalesPostOnRunOnBeforeFinalizePosting(var SalesInvoiceHeader: Record "Sales Invoice Header"; var SalesCrMemoHeader: Record "Sales Cr.Memo Header")
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
+        LoadNo: Code[20];
+        PreAssignedNo: Code[20];
     begin
         if not LoadNoFieldsExist(true) then
             exit;
         if SalesInvoiceHeader."No." <> '' then
             if CustLedgerEntry.Get(SalesInvoiceHeader."Cust. Ledger Entry No.") then
                 SetPostedCustLedgerEntryLoadNo(CustLedgerEntry, LoadNoMgt.ResolveSalesInvoiceLoadNo(SalesInvoiceHeader), SalesInvoiceHeader."Pre-Assigned No.");
-        if SalesCrMemoHeader."No." <> '' then
+        if SalesCrMemoHeader."No." <> '' then begin
+            LoadNo := LoadNoMgt.ResolveSalesCrMemoLoadNo(SalesCrMemoHeader);
+            PreAssignedNo := SalesCrMemoHeader."Pre-Assigned No.";
+            LoadNoMgt.UpdatePostedSalesCrMemoLoadNo(SalesCrMemoHeader, LoadNo);
             if CustLedgerEntry.Get(SalesCrMemoHeader."Cust. Ledger Entry No.") then
-                SetPostedCustLedgerEntryLoadNo(CustLedgerEntry, LoadNoMgt.ResolveSalesCrMemoLoadNo(SalesCrMemoHeader), SalesCrMemoHeader."Pre-Assigned No.");
+                SetPostedCustLedgerEntryLoadNo(CustLedgerEntry, LoadNo, PreAssignedNo);
+        end;
     end;
 
     // Same rule as SetPostedVendorLedgerEntryLoadNo.
