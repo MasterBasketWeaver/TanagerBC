@@ -10,14 +10,6 @@ table 80201 "BA Load No. Correction"
         {
             Caption = 'Entry No.';
         }
-        field(2; "Include G/L Entries"; Boolean)
-        {
-            Caption = 'Include G/L Entries';
-        }
-        field(3; "Include Extra Documents"; Boolean)
-        {
-            Caption = 'Include Extra Documents';
-        }
         field(4; "Dry Run"; Boolean)
         {
             Caption = 'Dry Run';
@@ -37,6 +29,28 @@ table 80201 "BA Load No. Correction"
         field(8; Result; Blob)
         {
             Caption = 'Result';
+        }
+        field(9; Ledger; Option)
+        {
+            Caption = 'Ledger';
+            OptionMembers = " ",Customer,Vendor;
+            OptionCaption = ' ,Customer,Vendor';
+        }
+        field(10; "Ledger Entry No."; Integer)
+        {
+            Caption = 'Ledger Entry No.';
+        }
+        field(11; "Document No."; Code[20])
+        {
+            Caption = 'Document No.';
+        }
+        field(12; "Expected Load No."; Code[20])
+        {
+            Caption = 'Expected Load No.';
+        }
+        field(13; "New Load No."; Code[20])
+        {
+            Caption = 'New Load No.';
         }
     }
 

@@ -12,9 +12,10 @@ codeunit 80206 "BA Load No. Mgt."
         PopulateEntryLoadNos: Codeunit "BA Populate Entry Load Nos.";
         // Pre-Assigned Nos. with these prefixes are draft or posted document numbers, not loads.
         DocumentNoPrefixesTok: Label 'INV,PSI-,PPI-,PCM,VCH,CM', Locked = true;
-        LoadKeywordTok: Label 'load', Locked = true;
+        LoadKeywordsTok: Label 'load,ld,trip', Locked = true;
         LoadNoWordTok: Label 'no', Locked = true;
-        WriteOffSuffixTok: Label 'WO', Locked = true;
+        // Write-off and reversal credit memos are numbered <load>-WO and <load>-R.
+        LoadNoSuffixesTok: Label 'WO,R', Locked = true;
         LoadNoSeparatorsTok: Label ' #:/.=-', Locked = true;
 
 
@@ -32,7 +33,7 @@ codeunit 80206 "BA Load No. Mgt."
                 LineTexts.Add(SalesInvoiceLine.Description);
                 LineTexts.Add(SalesInvoiceLine."Description 2");
             until SalesInvoiceLine.Next() = 0;
-        exit(ResolveFromTexts(SalesInvoiceHeader."Pre-Assigned No.", SalesInvoiceHeader."No.", LineTexts, SalesInvoiceHeader."External Document No."));
+        exit(ResolveFromTexts(SalesInvoiceHeader."Pre-Assigned No.", SalesInvoiceHeader."No.", LineTexts, FindSalesExternalLoadNo(SalesInvoiceHeader."External Document No.")));
     end;
 
     procedure ResolveSalesCrMemoLoadNo(SalesCrMemoHeader: Record "Sales Cr.Memo Header"): Code[20]
@@ -53,7 +54,7 @@ codeunit 80206 "BA Load No. Mgt."
                 LineTexts.Add(SalesCrMemoLine.Description);
                 LineTexts.Add(SalesCrMemoLine."Description 2");
             until SalesCrMemoLine.Next() = 0;
-        exit(ResolveFromTexts(Candidate, SalesCrMemoHeader."No.", LineTexts, SalesCrMemoHeader."External Document No."));
+        exit(ResolveFromTexts(Candidate, SalesCrMemoHeader."No.", LineTexts, FindSalesExternalLoadNo(SalesCrMemoHeader."External Document No.")));
     end;
 
     procedure ResolvePurchInvoiceLoadNo(PurchInvHeader: Record "Purch. Inv. Header"): Code[20]
@@ -70,7 +71,7 @@ codeunit 80206 "BA Load No. Mgt."
                 LineTexts.Add(PurchInvLine.Description);
                 LineTexts.Add(PurchInvLine."Description 2");
             until PurchInvLine.Next() = 0;
-        exit(ResolveFromTexts(PurchInvHeader."Pre-Assigned No.", PurchInvHeader."No.", LineTexts, PurchInvHeader."Vendor Invoice No."));
+        exit(ResolveFromTexts(PurchInvHeader."Pre-Assigned No.", PurchInvHeader."No.", LineTexts, FindPurchInvoiceExternalLoadNo(PurchInvHeader."Vendor Invoice No.")));
     end;
 
     procedure ResolvePurchCrMemoLoadNo(PurchCrMemoHdr: Record "Purch. Cr. Memo Hdr."): Code[20]
@@ -91,7 +92,7 @@ codeunit 80206 "BA Load No. Mgt."
                 LineTexts.Add(PurchCrMemoLine.Description);
                 LineTexts.Add(PurchCrMemoLine."Description 2");
             until PurchCrMemoLine.Next() = 0;
-        exit(ResolveFromTexts(Candidate, PurchCrMemoHdr."No.", LineTexts, PurchCrMemoHdr."Vendor Cr. Memo No."));
+        exit(ResolveFromTexts(Candidate, PurchCrMemoHdr."No.", LineTexts, FindPurchCrMemoExternalLoadNo(PurchCrMemoHdr."Vendor Cr. Memo No.")));
     end;
 
 
@@ -125,51 +126,129 @@ codeunit 80206 "BA Load No. Mgt."
         Suffix := CopyStr(Value, DashPosition + 1);
         if not IsLoadShaped(Base) then
             exit(Value);
-        if (Suffix <> '') and (IsDigits(Suffix) or (Suffix = WriteOffSuffixTok)) then
+        if (Suffix <> '') and (IsDigits(Suffix) or LoadNoSuffixes().Contains(Suffix)) then
             exit(CopyStr(Base, 1, 20));
         exit(Value);
     end;
 
-    local procedure ResolveFromTexts(Candidate: Code[20]; DocumentNo: Code[20]; var LineTexts: List of [Text]; ExternalDocumentNo: Text): Code[20]
+    local procedure ResolveFromTexts(Candidate: Code[20]; DocumentNo: Code[20]; var LineTexts: List of [Text]; ExternalLoadNo: Code[20]): Code[20]
     var
-        LineText: Text;
         LoadNo: Code[20];
+        SeveralLoads: Boolean;
     begin
-        foreach LineText in LineTexts do
-            if FindLoadNoAfterKeyword(LineText, LoadNo) then
-                exit(LoadNo);
-        if FindStandaloneLoadNo(ExternalDocumentNo, LoadNo) then
+        LoadNo := FindLineLoadNo(LineTexts, SeveralLoads);
+        if LoadNo <> '' then
             exit(LoadNo);
+        if (ExternalLoadNo <> '') and not SeveralLoads then
+            exit(ExternalLoadNo);
         // Nothing better found: keep the old value (as before this rule existed), but never the document's own No.
         if Candidate = DocumentNo then
             exit('');
         exit(Candidate);
     end;
 
+    // Settlement vouchers list many loads, so a load counts only when every line that names one names the same.
+    local procedure FindLineLoadNo(var LineTexts: List of [Text]; var SeveralLoads: Boolean): Code[20]
+    var
+        LineText: Text;
+        LoadNo, LineLoadNo : Code[20];
+    begin
+        SeveralLoads := false;
+        foreach LineText in LineTexts do
+            if FindLoadNoInLine(LineText, LineLoadNo) then begin
+                if (LoadNo <> '') and (LoadNo <> LineLoadNo) then begin
+                    SeveralLoads := true;
+                    exit('');
+                end;
+                LoadNo := LineLoadNo;
+            end;
+        exit(LoadNo);
+    end;
+
+    local procedure FindLoadNoInLine(LineText: Text; var LoadNo: Code[20]): Boolean
+    begin
+        if FindLoadNoAfterKeyword(LineText, LoadNo) then
+            exit(true);
+        exit(FindLeadingLoadNo(LineText, LoadNo));
+    end;
+
+    // A bare number here can also be a repair order, check or batch number, so it needs a posted invoice for that load.
+    local procedure FindSalesExternalLoadNo(ExternalDocumentNo: Text): Code[20]
+    var
+        LoadNo: Code[20];
+    begin
+        if FindLoadNoAfterKeyword(ExternalDocumentNo, LoadNo) then
+            exit(LoadNo);
+        if FindStandaloneLoadNo(ExternalDocumentNo, LoadNo) then
+            if PostedInvoiceExistsForLoad(LoadNo) then
+                exit(LoadNo);
+        exit('');
+    end;
+
+    // A bare number here is the vendor's own invoice number.
+    local procedure FindPurchInvoiceExternalLoadNo(VendorInvoiceNo: Text): Code[20]
+    var
+        LoadNo: Code[20];
+    begin
+        if FindLoadNoAfterKeyword(VendorInvoiceNo, LoadNo) then
+            exit(LoadNo);
+        exit('');
+    end;
+
+    // Customer fines and claims are entered with the load as credit memo number, often before the load is invoiced.
+    local procedure FindPurchCrMemoExternalLoadNo(VendorCrMemoNo: Text): Code[20]
+    var
+        LoadNo: Code[20];
+    begin
+        if FindLoadNoAfterKeyword(VendorCrMemoNo, LoadNo) then
+            exit(LoadNo);
+        if FindStandaloneLoadNo(VendorCrMemoNo, LoadNo) then
+            exit(LoadNo);
+        exit('');
+    end;
+
+    local procedure PostedInvoiceExistsForLoad(LoadNo: Code[20]): Boolean
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        PurchInvHeader: Record "Purch. Inv. Header";
+    begin
+        SalesInvoiceHeader.SetCurrentKey("Pre-Assigned No.");
+        SalesInvoiceHeader.SetRange("Pre-Assigned No.", LoadNo);
+        if not SalesInvoiceHeader.IsEmpty() then
+            exit(true);
+        PurchInvHeader.SetCurrentKey("Pre-Assigned No.");
+        PurchInvHeader.SetRange("Pre-Assigned No.", LoadNo);
+        exit(not PurchInvHeader.IsEmpty());
+    end;
+
     procedure FindLoadNoAfterKeyword(Value: Text; var LoadNo: Code[20]): Boolean
     var
+        Keywords: Text;
+        Keyword: Text;
         LowerValue: Text;
-        Position, NextPosition : Integer;
+        Position: Integer;
     begin
         LowerValue := LowerCase(Value);
-        Position := IndexOf(LowerValue, LoadKeywordTok, 1);
-        while Position > 0 do begin
-            if ReadLoadNoAfterKeyword(LowerValue, Position, LoadNo) then
-                exit(true);
-            NextPosition := Position + StrLen(LoadKeywordTok);
-            Position := IndexOf(LowerValue, LoadKeywordTok, NextPosition);
+        Keywords := LoadKeywordsTok;
+        foreach Keyword in Keywords.Split(',') do begin
+            Position := IndexOf(LowerValue, Keyword, 1);
+            while Position > 0 do begin
+                if ReadLoadNoAfterKeyword(LowerValue, Position, StrLen(Keyword), LoadNo) then
+                    exit(true);
+                Position := IndexOf(LowerValue, Keyword, Position + StrLen(Keyword));
+            end;
         end;
         exit(false);
     end;
 
-    local procedure ReadLoadNoAfterKeyword(Value: Text; KeywordPosition: Integer; var LoadNo: Code[20]): Boolean
+    local procedure ReadLoadNoAfterKeyword(Value: Text; KeywordPosition: Integer; KeywordLength: Integer; var LoadNo: Code[20]): Boolean
     var
         Position, DigitsEnd : Integer;
     begin
         if KeywordPosition > 1 then
             if IsLetter(Value[KeywordPosition - 1]) then
                 exit(false);
-        Position := SkipSeparators(Value, KeywordPosition + StrLen(LoadKeywordTok));
+        Position := SkipSeparators(Value, KeywordPosition + KeywordLength);
         if CopyStr(Value, Position, StrLen(LoadNoWordTok)) = LoadNoWordTok then
             if SkipSeparators(Value, Position + StrLen(LoadNoWordTok)) > Position + StrLen(LoadNoWordTok) then
                 Position := SkipSeparators(Value, Position + StrLen(LoadNoWordTok));
@@ -177,6 +256,11 @@ codeunit 80206 "BA Load No. Mgt."
         if DigitsEnd = Position then
             exit(false);
         exit(TakeLoadNo(Value, Position, DigitsEnd, LoadNo));
+    end;
+
+    local procedure FindLeadingLoadNo(Value: Text; var LoadNo: Code[20]): Boolean
+    begin
+        exit(TakeLoadNo(Value, 1, DigitRunEnd(Value, 1), LoadNo));
     end;
 
     procedure FindStandaloneLoadNo(Value: Text; var LoadNo: Code[20]): Boolean
@@ -244,7 +328,7 @@ codeunit 80206 "BA Load No. Mgt."
 
     local procedure IsLoadShaped(Value: Text): Boolean
     begin
-        exit(IsDigits(Value) and (StrLen(Value) >= MinLoadNoDigits()) and (StrLen(Value) <= MaxLoadNoDigits()));
+        exit(IsDigits(Value) and (StrLen(Value) = LoadNoDigits()) and not Value.StartsWith('0'));
     end;
 
     local procedure IsDigits(Value: Text): Boolean
@@ -298,14 +382,17 @@ codeunit 80206 "BA Load No. Mgt."
         exit(Prefixes.Split(','));
     end;
 
-    procedure MinLoadNoDigits(): Integer
+    local procedure LoadNoSuffixes(): List of [Text]
+    var
+        Suffixes: Text;
     begin
-        exit(6);
+        Suffixes := LoadNoSuffixesTok;
+        exit(Suffixes.Split(','));
     end;
 
-    procedure MaxLoadNoDigits(): Integer
+    local procedure LoadNoDigits(): Integer
     begin
-        exit(8);
+        exit(7);
     end;
 
 

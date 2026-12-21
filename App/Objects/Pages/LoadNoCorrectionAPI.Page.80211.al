@@ -21,8 +21,11 @@ page 80211 "BA Load No. Correction API"
             repeater(Records)
             {
                 field(entryNo; Rec."Entry No.") { }
-                field(includeGLEntries; Rec."Include G/L Entries") { }
-                field(includeExtraDocuments; Rec."Include Extra Documents") { }
+                field(ledger; Rec.Ledger) { }
+                field(ledgerEntryNo; Rec."Ledger Entry No.") { }
+                field(documentNo; Rec."Document No.") { }
+                field(expectedLoadNo; Rec."Expected Load No.") { }
+                field(newLoadNo; Rec."New Load No.") { }
                 field(dryRun; Rec."Dry Run") { }
                 field(updatedCount; Rec."Updated Count") { Editable = false; }
                 field(unchangedCount; Rec."Unchanged Count") { Editable = false; }
@@ -32,7 +35,7 @@ page 80211 "BA Load No. Correction API"
         }
     }
 
-    // A POST runs the corrections; the response carries the counts and one result line per target.
+    // A POST corrects one ledger entry; the response carries the counts and one result line per target.
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
         LoadNoCorrections: Codeunit "BA Load No. Corrections";
