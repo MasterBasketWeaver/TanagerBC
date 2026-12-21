@@ -122,47 +122,29 @@ codeunit 80202 "BA Populate Entry Load Nos."
     var
         PurchInvHeader: Record "Purch. Inv. Header";
         VendorLedgerEntry, VendorLedgerEntry2 : Record "Vendor Ledger Entry";
-        RecRef: RecordRef;
+        LoadNoMgt: Codeunit "BA Load No. Mgt.";
         LoadNo: Code[20];
     begin
-        PurchInvHeader.SetLoadFields("Pre-Assigned No.", "Vendor Ledger Entry No.");
-        PurchInvHeader.SetFilter("Pre-Assigned No.", '<>%1', '');
         PurchInvHeader.SetFilter("Vendor Ledger Entry No.", '<>%1', 0);
         if PurchInvHeader.FindSet() then
             repeat
                 if VendorLedgerEntry.Get(PurchInvHeader."Vendor Ledger Entry No.") then begin
-                    RecRef.GetTable(VendorLedgerEntry);
-                    RecRef.Field(VendorLedgerEntryLoadNoFieldNo()).Value(PurchInvHeader."Pre-Assigned No.");
-                    RecRef.Modify(false);
-                    RecRef.Close();
-                    if VendorLedgerEntry2.Get(VendorLedgerEntry."Closed by Entry No.") then begin
-                        RecRef.GetTable(VendorLedgerEntry2);
-                        RecRef.Field(VendorLedgerEntryLoadNoFieldNo()).Value(PurchInvHeader."Pre-Assigned No.");
-                        RecRef.Modify(false);
-                        RecRef.Close();
-                    end;
+                    LoadNo := LoadNoMgt.ResolvePurchInvoiceLoadNo(PurchInvHeader);
+                    FillBlankVendorLedgerEntryLoadNo(VendorLedgerEntry, LoadNo, VendorLedgerEntry."Document No.");
+                    if VendorLedgerEntry2.Get(VendorLedgerEntry."Closed by Entry No.") then
+                        FillBlankVendorLedgerEntryLoadNo(VendorLedgerEntry2, LoadNo, VendorLedgerEntry."Document No.");
                 end;
             until PurchInvHeader.Next() = 0;
 
         Commit();
 
-        RecRef.Open(Database::"Vendor Ledger Entry");
-        RecRef.SetLoadFields(VendorLedgerEntryLoadNoFieldNo(), VendorLedgerEntry.FieldNo("Closed by Entry No."));
-        RecRef.Field(VendorLedgerEntryLoadNoFieldNo()).SetFilter('<>%1', '');
-        RecRef.SetTable(VendorLedgerEntry);
-        RecRef.Close();
+        SetVendorLedgerEntryLoadNoFilter(VendorLedgerEntry, '<>%1', '');
+        VendorLedgerEntry.AddLoadFields("Closed by Entry No.", "Document No.");
         VendorLedgerEntry.SetFilter("Closed by Entry No.", '<>%1', 0);
         if VendorLedgerEntry.FindSet() then
             repeat
-                if VendorLedgerEntry2.Get(VendorLedgerEntry."Closed by Entry No.") then begin
-                    RecRef.GetTable(VendorLedgerEntry);
-                    LoadNo := RecRef.Field(VendorLedgerEntryLoadNoFieldNo()).Value();
-                    RecRef.Close();
-                    RecRef.GetTable(VendorLedgerEntry2);
-                    RecRef.Field(VendorLedgerEntryLoadNoFieldNo()).Value(LoadNo);
-                    RecRef.Modify(false);
-                    RecRef.Close();
-                end;
+                if VendorLedgerEntry2.Get(VendorLedgerEntry."Closed by Entry No.") then
+                    FillBlankVendorLedgerEntryLoadNo(VendorLedgerEntry2, GetVendorLedgerEntryLoadNoValue(VendorLedgerEntry), VendorLedgerEntry."Document No.");
             until VendorLedgerEntry.Next() = 0;
 
         Commit();
@@ -333,46 +315,28 @@ codeunit 80202 "BA Populate Entry Load Nos."
     var
         SalesInvHeader: Record "Sales Invoice Header";
         CustomerLedgerEntry, CustomerLedgerEntry2 : Record "Cust. Ledger Entry";
-        RecRef: RecordRef;
+        LoadNoMgt: Codeunit "BA Load No. Mgt.";
         LoadNo: Code[20];
     begin
-        SalesInvHeader.SetLoadFields("Pre-Assigned No.", "Cust. Ledger Entry No.");
-        SalesInvHeader.SetFilter("Pre-Assigned No.", '<>%1', '');
         SalesInvHeader.SetFilter("Cust. Ledger Entry No.", '<>%1', 0);
         if SalesInvHeader.FindSet() then
             repeat
                 if CustomerLedgerEntry.Get(SalesInvHeader."Cust. Ledger Entry No.") then begin
-                    RecRef.GetTable(CustomerLedgerEntry);
-                    RecRef.Field(CustomerLedgerEntryLoadNoFieldNo()).Value(SalesInvHeader."Pre-Assigned No.");
-                    RecRef.Modify(false);
-                    RecRef.Close();
-                    if CustomerLedgerEntry2.Get(CustomerLedgerEntry."Closed by Entry No.") then begin
-                        RecRef.GetTable(CustomerLedgerEntry2);
-                        RecRef.Field(CustomerLedgerEntryLoadNoFieldNo()).Value(SalesInvHeader."Pre-Assigned No.");
-                        RecRef.Modify(false);
-                        RecRef.Close();
-                    end;
+                    LoadNo := LoadNoMgt.ResolveSalesInvoiceLoadNo(SalesInvHeader);
+                    FillBlankCustLedgerEntryLoadNo(CustomerLedgerEntry, LoadNo, CustomerLedgerEntry."Document No.");
+                    if CustomerLedgerEntry2.Get(CustomerLedgerEntry."Closed by Entry No.") then
+                        FillBlankCustLedgerEntryLoadNo(CustomerLedgerEntry2, LoadNo, CustomerLedgerEntry."Document No.");
                 end;
             until SalesInvHeader.Next() = 0;
         Commit();
 
-        RecRef.Open(Database::"Cust. Ledger Entry");
-        RecRef.SetLoadFields(CustomerLedgerEntryLoadNoFieldNo(), CustomerLedgerEntry.FieldNo("Closed by Entry No."));
-        RecRef.Field(CustomerLedgerEntryLoadNoFieldNo()).SetFilter('<>%1', '');
-        RecRef.SetTable(CustomerLedgerEntry);
-        RecRef.Close();
+        SetCustLedgerEntryLoadNoFilter(CustomerLedgerEntry, '<>%1', '');
+        CustomerLedgerEntry.AddLoadFields("Closed by Entry No.", "Document No.");
         CustomerLedgerEntry.SetFilter("Closed by Entry No.", '<>%1', 0);
         if CustomerLedgerEntry.FindSet() then
             repeat
-                if CustomerLedgerEntry2.Get(CustomerLedgerEntry."Closed by Entry No.") then begin
-                    RecRef.GetTable(CustomerLedgerEntry);
-                    LoadNo := RecRef.Field(CustomerLedgerEntryLoadNoFieldNo()).Value();
-                    RecRef.Close();
-                    RecRef.GetTable(CustomerLedgerEntry2);
-                    RecRef.Field(CustomerLedgerEntryLoadNoFieldNo()).Value(LoadNo);
-                    RecRef.Modify(false);
-                    RecRef.Close();
-                end;
+                if CustomerLedgerEntry2.Get(CustomerLedgerEntry."Closed by Entry No.") then
+                    FillBlankCustLedgerEntryLoadNo(CustomerLedgerEntry2, GetCustLedgerEntryLoadNoValue(CustomerLedgerEntry), CustomerLedgerEntry."Document No.");
             until CustomerLedgerEntry.Next() = 0;
         Commit();
     end;
@@ -643,38 +607,17 @@ codeunit 80202 "BA Populate Entry Load Nos."
     local procedure PopulateSalesCreditMemoEntries()
     var
         CustLedgerEntry, CustLedgerEntry2 : Record "Cust. Ledger Entry";
-        LoadNo: Code[20];
     begin
         SetCustLedgerEntryLoadNoFilter(CustLedgerEntry, '%1', '');
-        CustLedgerEntry.AddLoadFields("Document Type", Open);
+        CustLedgerEntry.AddLoadFields("Document Type", "Document No.", Open, "Closed by Entry No.");
         CustLedgerEntry.SetFilter("Closed by Entry No.", '<>%1', 0);
         CustLedgerEntry.SetRange("Document Type", CustLedgerEntry."Document Type"::"Credit Memo");
         CustLedgerEntry.SetRange("Open", false);
         if CustLedgerEntry.FindSet() then
             repeat
-                CustLedgerEntry2.SetRange("Entry No.", CustLedgerEntry."Closed By Entry No.");
-                if CustLedgerEntry2.FindFirst() then begin
-                    LoadNo := GetCustLedgerEntryLoadNoValue(CustLedgerEntry2);
-                    if LoadNo = '' then begin
-                        LoadNo := CustLedgerEntry."Document No.";
-                        SetCustLedgerEntryLoadNoValue(CustLedgerEntry2, LoadNo);
-                        CustLedgerEntry2.Modify(false);
-                    end;
-                    SetCustLedgerEntryLoadNoValue(CustLedgerEntry, LoadNo);
-                    CustLedgerEntry.Modify(false);
-                end;
+                if CustLedgerEntry2.Get(CustLedgerEntry."Closed By Entry No.") then
+                    FillBlankCustLedgerEntryLoadNo(CustLedgerEntry, GetCustLedgerEntryLoadNoValue(CustLedgerEntry2), CustLedgerEntry2."Document No.");
             until CustLedgerEntry.Next() = 0;
-        Commit();
-
-        CustLedgerEntry.SetFilter("Document No.", '<>%1', '');
-        CustLedgerEntry.SetRange("Closed by Entry No.", 0);
-        CustLedgerEntry.SetRange("Open", true);
-        if CustLedgerEntry.FindSet() then
-            repeat
-                SetCustLedgerEntryLoadNoValue(CustLedgerEntry, CustLedgerEntry."Document No.");
-                CustLedgerEntry.Modify(false);
-            until CustLedgerEntry.Next() = 0;
-
         Commit();
     end;
 
@@ -740,35 +683,15 @@ codeunit 80202 "BA Populate Entry Load Nos."
     var
         VendorLedgerEntry, VendorLedgerEntry2 : Record "Vendor Ledger Entry";
         PurchCrMemoLine: Record "Purch. Cr. Memo Line";
-        LoadNo: Code[20];
     begin
         SetVendorLedgerEntryLoadNoFilter(VendorLedgerEntry, '%1', '');
-        VendorLedgerEntry.AddLoadFields("Document Type", Open);
+        VendorLedgerEntry.AddLoadFields("Document Type", "Document No.", Open, "Closed by Entry No.");
         VendorLedgerEntry.SetRange("Document Type", VendorLedgerEntry."Document Type"::"Credit Memo");
         VendorLedgerEntry.SetRange("Open", false);
         if VendorLedgerEntry.FindSet() then
             repeat
-                VendorLedgerEntry2.SetRange("Entry No.", VendorLedgerEntry."Closed By Entry No.");
-                if VendorLedgerEntry2.FindFirst() then begin
-                    LoadNo := GetVendorLedgerEntryLoadNoValue(VendorLedgerEntry2);
-                    if LoadNo = '' then begin
-                        LoadNo := VendorLedgerEntry."Document No.";
-                        SetVendorLedgerEntryLoadNoValue(VendorLedgerEntry2, LoadNo);
-                        VendorLedgerEntry2.Modify(false);
-                    end;
-                    SetVendorLedgerEntryLoadNoValue(VendorLedgerEntry, LoadNo);
-                    VendorLedgerEntry.Modify(false);
-                end;
-            until VendorLedgerEntry.Next() = 0;
-        Commit();
-
-        VendorLedgerEntry.SetFilter("Document No.", '<>%1', '');
-        VendorLedgerEntry.SetRange("Closed by Entry No.", 0);
-        VendorLedgerEntry.SetRange("Open", true);
-        if VendorLedgerEntry.FindSet() then
-            repeat
-                SetVendorLedgerEntryLoadNoValue(VendorLedgerEntry, VendorLedgerEntry."Document No.");
-                VendorLedgerEntry.Modify(false);
+                if VendorLedgerEntry2.Get(VendorLedgerEntry."Closed By Entry No.") then
+                    FillBlankVendorLedgerEntryLoadNo(VendorLedgerEntry, GetVendorLedgerEntryLoadNoValue(VendorLedgerEntry2), VendorLedgerEntry2."Document No.");
             until VendorLedgerEntry.Next() = 0;
         Commit();
 
@@ -780,11 +703,7 @@ codeunit 80202 "BA Populate Entry Load Nos."
         repeat
             PurchCrMemoLine.SetRange("Document No.", VendorLedgerEntry."Document No.");
             if PurchCrMemoLine.FindFirst() then
-                LoadNo := GetInvoiceNoFromCommentLine(PurchCrMemoLine)
-            else
-                LoadNo := VendorLedgerEntry."Document No.";
-            SetVendorLedgerEntryLoadNoValue(VendorLedgerEntry, LoadNo);
-            VendorLedgerEntry.Modify(false);
+                FillBlankVendorLedgerEntryLoadNo(VendorLedgerEntry, GetInvoiceNoFromCommentLine(PurchCrMemoLine), VendorLedgerEntry."Document No.");
         until VendorLedgerEntry.Next() = 0;
         Commit();
     end;
@@ -839,138 +758,72 @@ codeunit 80202 "BA Populate Entry Load Nos."
 
     local procedure PopulateSalesEntriesFromInvoiceCreditMemoEntries()
     var
-        CustLedgerEntry, CustLedgerEntry2 : Record "Cust. Ledger Entry";
-        RecRef: RecordRef;
-        LoadNo: Code[20];
+        CustLedgerEntry: Record "Cust. Ledger Entry";
     begin
-        CustLedgerEntry.SetLoadFields("Document Type");
-        RecRef.GetTable(CustLedgerEntry);
-        RecRef.AddLoadFields(CustomerLedgerEntryLoadNoFieldNo());
-        RecRef.SetTable(CustLedgerEntry);
         CustLedgerEntry.SetFilter("Document Type", '%1|%2', CustLedgerEntry."Document Type"::Invoice, CustLedgerEntry."Document Type"::"Credit Memo");
-
-        CustLedgerEntry2.SetLoadFields("Closed By Entry No.");
-        RecRef.GetTable(CustLedgerEntry2);
-        RecRef.AddLoadFields(CustomerLedgerEntryLoadNoFieldNo());
-        RecRef.SetTable(CustLedgerEntry2);
-
-        if CustLedgerEntry.FindSet() then
-            repeat
-                CustLedgerEntry2.SetRange("Closed By Entry No.", CustLedgerEntry."Entry No.");
-                if CustLedgerEntry2.FindFirst() then begin
-                    LoadNo := GetCustLedgerEntryLoadNoValue(CustLedgerEntry);
-                    if LoadNo = '' then begin
-                        LoadNo := CustLedgerEntry."Document No.";
-                        SetCustLedgerEntryLoadNoValue(CustLedgerEntry, LoadNo);
-                        CustLedgerEntry.Modify(false);
-                    end;
-                    SetCustLedgerEntryLoadNoValue(CustLedgerEntry2, LoadNo);
-                    CustLedgerEntry2.Modify(false);
-                end;
-            until CustLedgerEntry.Next() = 0;
-        Commit();
+        FillEntriesClosedByCustLedgerEntries(CustLedgerEntry);
     end;
 
     local procedure PopulateSalesEntriesFromNonDocumentEntries()
     var
-        CustLedgerEntry, CustLedgerEntry2 : Record "Cust. Ledger Entry";
-        RecRef: RecordRef;
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+    begin
+        CustLedgerEntry.SetRange("Document Type", CustLedgerEntry."Document Type"::" ");
+        FillEntriesClosedByCustLedgerEntries(CustLedgerEntry);
+    end;
+
+    local procedure FillEntriesClosedByCustLedgerEntries(var CustLedgerEntry: Record "Cust. Ledger Entry")
+    var
+        CustLedgerEntry2: Record "Cust. Ledger Entry";
         LoadNo: Code[20];
     begin
-        CustLedgerEntry.SetLoadFields("Document Type");
-        RecRef.GetTable(CustLedgerEntry);
-        RecRef.AddLoadFields(CustomerLedgerEntryLoadNoFieldNo());
-        RecRef.SetTable(CustLedgerEntry);
-        CustLedgerEntry.SetRange("Document Type", CustLedgerEntry."Document Type"::" ");
-
-        CustLedgerEntry2.SetLoadFields("Closed By Entry No.");
-        RecRef.GetTable(CustLedgerEntry2);
-        RecRef.AddLoadFields(CustomerLedgerEntryLoadNoFieldNo());
-        RecRef.SetTable(CustLedgerEntry2);
-
+        SetCustLedgerEntryLoadNoFilter(CustLedgerEntry, '<>%1', '');
+        CustLedgerEntry.AddLoadFields("Document Type", "Document No.");
         if CustLedgerEntry.FindSet() then
             repeat
+                LoadNo := GetCustLedgerEntryLoadNoValue(CustLedgerEntry);
                 CustLedgerEntry2.SetRange("Closed By Entry No.", CustLedgerEntry."Entry No.");
-                if CustLedgerEntry2.FindFirst() then begin
-                    LoadNo := GetCustLedgerEntryLoadNoValue(CustLedgerEntry);
-                    if LoadNo = '' then begin
-                        LoadNo := CustLedgerEntry."Document No.";
-                        SetCustLedgerEntryLoadNoValue(CustLedgerEntry, LoadNo);
-                        CustLedgerEntry.Modify(false);
-                    end;
-                    SetCustLedgerEntryLoadNoValue(CustLedgerEntry2, LoadNo);
-                    CustLedgerEntry2.Modify(false);
-                end;
+                if CustLedgerEntry2.FindSet() then
+                    repeat
+                        FillBlankCustLedgerEntryLoadNo(CustLedgerEntry2, LoadNo, CustLedgerEntry."Document No.");
+                    until CustLedgerEntry2.Next() = 0;
             until CustLedgerEntry.Next() = 0;
         Commit();
     end;
 
     local procedure PopulatePurchaseEntriesFromInvoiceCreditMemoEntries()
     var
-        VendorLedgerEntry, VendorLedgerEntry2 : Record "Vendor Ledger Entry";
-        RecRef: RecordRef;
-        LoadNo: Code[20];
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
     begin
-        VendorLedgerEntry.SetLoadFields("Document Type");
-        RecRef.GetTable(VendorLedgerEntry);
-        RecRef.AddLoadFields(VendorLedgerEntryLoadNoFieldNo());
-        RecRef.SetTable(VendorLedgerEntry);
         VendorLedgerEntry.SetFilter("Document Type", '%1|%2', VendorLedgerEntry."Document Type"::Invoice, VendorLedgerEntry."Document Type"::"Credit Memo");
-
-        VendorLedgerEntry2.SetLoadFields("Closed By Entry No.");
-        RecRef.GetTable(VendorLedgerEntry2);
-        RecRef.AddLoadFields(VendorLedgerEntryLoadNoFieldNo());
-        RecRef.SetTable(VendorLedgerEntry2);
-
-        if VendorLedgerEntry.FindSet() then
-            repeat
-                VendorLedgerEntry2.SetRange("Closed By Entry No.", VendorLedgerEntry."Entry No.");
-                if VendorLedgerEntry2.FindFirst() then begin
-                    LoadNo := GetVendorLedgerEntryLoadNoValue(VendorLedgerEntry);
-                    if LoadNo = '' then begin
-                        LoadNo := VendorLedgerEntry."Document No.";
-                        SetVendorLedgerEntryLoadNoValue(VendorLedgerEntry, LoadNo);
-                        VendorLedgerEntry.Modify(false);
-                    end;
-                    SetVendorLedgerEntryLoadNoValue(VendorLedgerEntry2, LoadNo);
-                    VendorLedgerEntry2.Modify(false);
-                end;
-            until VendorLedgerEntry.Next() = 0;
-        Commit();
+        FillEntriesClosedByVendorLedgerEntries(VendorLedgerEntry);
     end;
 
 
 
     local procedure PopulatePurchaseEntriesFromNonDocumentEntries()
     var
-        VendorLedgerEntry, VendorLedgerEntry2 : Record "Vendor Ledger Entry";
-        RecRef: RecordRef;
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+    begin
+        VendorLedgerEntry.SetRange("Document Type", VendorLedgerEntry."Document Type"::" ");
+        FillEntriesClosedByVendorLedgerEntries(VendorLedgerEntry);
+    end;
+
+    local procedure FillEntriesClosedByVendorLedgerEntries(var VendorLedgerEntry: Record "Vendor Ledger Entry")
+    var
+        VendorLedgerEntry2: Record "Vendor Ledger Entry";
         LoadNo: Code[20];
     begin
-        VendorLedgerEntry.SetLoadFields("Document Type");
-        RecRef.GetTable(VendorLedgerEntry);
-        RecRef.AddLoadFields(VendorLedgerEntryLoadNoFieldNo());
-        RecRef.SetTable(VendorLedgerEntry);
-        VendorLedgerEntry.SetRange("Document Type", VendorLedgerEntry."Document Type"::" ");
-
-        VendorLedgerEntry2.SetLoadFields("Closed By Entry No.");
-        RecRef.GetTable(VendorLedgerEntry2);
-        RecRef.AddLoadFields(VendorLedgerEntryLoadNoFieldNo());
-        RecRef.SetTable(VendorLedgerEntry2);
-
+        SetVendorLedgerEntryLoadNoFilter(VendorLedgerEntry, '<>%1', '');
+        VendorLedgerEntry.AddLoadFields("Document Type", "Document No.");
         if VendorLedgerEntry.FindSet() then
             repeat
+                LoadNo := GetVendorLedgerEntryLoadNoValue(VendorLedgerEntry);
                 VendorLedgerEntry2.SetRange("Closed By Entry No.", VendorLedgerEntry."Entry No.");
-                if VendorLedgerEntry2.FindFirst() then begin
-                    LoadNo := GetVendorLedgerEntryLoadNoValue(VendorLedgerEntry);
-                    if LoadNo = '' then begin
-                        LoadNo := VendorLedgerEntry."Document No.";
-                        SetVendorLedgerEntryLoadNoValue(VendorLedgerEntry, LoadNo);
-                        VendorLedgerEntry.Modify(false);
-                    end;
-                    SetVendorLedgerEntryLoadNoValue(VendorLedgerEntry2, LoadNo);
-                    VendorLedgerEntry2.Modify(false);
-                end;
+                if VendorLedgerEntry2.FindSet() then
+                    repeat
+                        FillBlankVendorLedgerEntryLoadNo(VendorLedgerEntry2, LoadNo, VendorLedgerEntry."Document No.");
+                    until VendorLedgerEntry2.Next() = 0;
             until VendorLedgerEntry.Next() = 0;
         Commit();
     end;
@@ -981,74 +834,87 @@ codeunit 80202 "BA Populate Entry Load Nos."
 
 
 
+    // Only entries still without a Load No. are read, so a run doesn't rewrite every reversal ever posted.
+    // Cost per run: one scan for reversal entries with a blank Load No. (those stay blank when neither side has one).
     local procedure PopulatePurchaseEntriesFromReversedEntries()
     var
-        VendorLedgerEntry, VendorLedgerEntry2 : Record "Vendor Ledger Entry";
-        RecRef: RecordRef;
-        LoadNo, LoadNo2 : Code[20];
+        VendorLedgerEntry, VendorLedgerEntry2, VendorLedgerEntry3 : Record "Vendor Ledger Entry";
     begin
-        VendorLedgerEntry.SetLoadFields("Reversed by Entry No.", "Document No.");
-        RecRef.GetTable(VendorLedgerEntry);
-        RecRef.AddLoadFields(VendorLedgerEntryLoadNoFieldNo());
-        RecRef.SetTable(VendorLedgerEntry);
+        SetVendorLedgerEntryLoadNoFilter(VendorLedgerEntry, '%1', '');
+        VendorLedgerEntry.AddLoadFields("Reversed by Entry No.", "Reversed Entry No.");
         VendorLedgerEntry.SetFilter("Reversed by Entry No.", '<>%1', 0);
-
-        VendorLedgerEntry2.SetLoadFields("Entry No.");
-        RecRef.GetTable(VendorLedgerEntry2);
-        RecRef.AddLoadFields(VendorLedgerEntryLoadNoFieldNo());
-        RecRef.SetTable(VendorLedgerEntry2);
-
         if VendorLedgerEntry.FindSet() then
             repeat
-                if VendorLedgerEntry2.Get(VendorLedgerEntry."Reversed by Entry No.") then begin
-                    LoadNo := GetVendorLedgerEntryLoadNoValue(VendorLedgerEntry);
-                    if LoadNo = '' then begin
-                        LoadNo := GetVendorLedgerEntryLoadNoValue(VendorLedgerEntry2);
-                        if LoadNo = '' then
-                            LoadNo := VendorLedgerEntry."Document No.";
-                        SetVendorLedgerEntryLoadNoValue(VendorLedgerEntry, LoadNo);
-                        VendorLedgerEntry.Modify(false);
-                    end;
-                    SetVendorLedgerEntryLoadNoValue(VendorLedgerEntry2, LoadNo);
-                    VendorLedgerEntry2.Modify(false);
-                end;
+                if VendorLedgerEntry2.Get(VendorLedgerEntry."Reversed by Entry No.") then
+                    if VendorLedgerEntry3.Get(VendorLedgerEntry."Entry No.") then
+                        FillBlankVendorLedgerEntryLoadNo(VendorLedgerEntry3, GetVendorLedgerEntryLoadNoValue(VendorLedgerEntry2), VendorLedgerEntry2."Document No.");
+            until VendorLedgerEntry.Next() = 0;
+
+        VendorLedgerEntry.SetRange("Reversed by Entry No.");
+        VendorLedgerEntry.SetFilter("Reversed Entry No.", '<>%1', 0);
+        if VendorLedgerEntry.FindSet() then
+            repeat
+                if VendorLedgerEntry2.Get(VendorLedgerEntry."Reversed Entry No.") then
+                    if VendorLedgerEntry3.Get(VendorLedgerEntry."Entry No.") then
+                        FillBlankVendorLedgerEntryLoadNo(VendorLedgerEntry3, GetVendorLedgerEntryLoadNoValue(VendorLedgerEntry2), VendorLedgerEntry2."Document No.");
             until VendorLedgerEntry.Next() = 0;
         Commit();
     end;
 
+    // Same as PopulatePurchaseEntriesFromReversedEntries.
     local procedure PopulateSalesEntriesFromReversedEntries()
     var
-        CustLedgerEntry, CustLedgerEntry2 : Record "Cust. Ledger Entry";
-        RecRef: RecordRef;
-        LoadNo, LoadNo2 : Code[20];
+        CustLedgerEntry, CustLedgerEntry2, CustLedgerEntry3 : Record "Cust. Ledger Entry";
     begin
-        CustLedgerEntry.SetLoadFields("Reversed by Entry No.", "Document No.");
-        RecRef.GetTable(CustLedgerEntry);
-        RecRef.AddLoadFields(CustomerLedgerEntryLoadNoFieldNo());
-        RecRef.SetTable(CustLedgerEntry);
+        SetCustLedgerEntryLoadNoFilter(CustLedgerEntry, '%1', '');
+        CustLedgerEntry.AddLoadFields("Reversed by Entry No.", "Reversed Entry No.");
         CustLedgerEntry.SetFilter("Reversed by Entry No.", '<>%1', 0);
-
-        CustLedgerEntry2.SetLoadFields("Entry No.");
-        RecRef.GetTable(CustLedgerEntry2);
-        RecRef.AddLoadFields(CustomerLedgerEntryLoadNoFieldNo());
-        RecRef.SetTable(CustLedgerEntry2);
-
         if CustLedgerEntry.FindSet() then
             repeat
-                if CustLedgerEntry2.Get(CustLedgerEntry."Reversed by Entry No.") then begin
-                    LoadNo := GetCustLedgerEntryLoadNoValue(CustLedgerEntry);
-                    if LoadNo = '' then begin
-                        LoadNo := GetCustLedgerEntryLoadNoValue(CustLedgerEntry2);
-                        if LoadNo = '' then
-                            LoadNo := CustLedgerEntry."Document No.";
-                        SetCustLedgerEntryLoadNoValue(CustLedgerEntry, LoadNo);
-                        CustLedgerEntry.Modify(false);
-                    end;
-                    SetCustLedgerEntryLoadNoValue(CustLedgerEntry2, LoadNo);
-                    CustLedgerEntry2.Modify(false);
-                end;
+                if CustLedgerEntry2.Get(CustLedgerEntry."Reversed by Entry No.") then
+                    if CustLedgerEntry3.Get(CustLedgerEntry."Entry No.") then
+                        FillBlankCustLedgerEntryLoadNo(CustLedgerEntry3, GetCustLedgerEntryLoadNoValue(CustLedgerEntry2), CustLedgerEntry2."Document No.");
+            until CustLedgerEntry.Next() = 0;
+
+        CustLedgerEntry.SetRange("Reversed by Entry No.");
+        CustLedgerEntry.SetFilter("Reversed Entry No.", '<>%1', 0);
+        if CustLedgerEntry.FindSet() then
+            repeat
+                if CustLedgerEntry2.Get(CustLedgerEntry."Reversed Entry No.") then
+                    if CustLedgerEntry3.Get(CustLedgerEntry."Entry No.") then
+                        FillBlankCustLedgerEntryLoadNo(CustLedgerEntry3, GetCustLedgerEntryLoadNoValue(CustLedgerEntry2), CustLedgerEntry2."Document No.");
             until CustLedgerEntry.Next() = 0;
         Commit();
+    end;
+
+    // Fills a blank Load No. only. An invoice or credit memo entry takes a load only from its own document
+    // (e.g. its reversal), never from another document it was applied to.
+    procedure FillBlankCustLedgerEntryLoadNo(var CustLedgerEntry: Record "Cust. Ledger Entry"; LoadNo: Code[20]; SourceDocumentNo: Code[20]): Boolean
+    begin
+        if LoadNo = '' then
+            exit(false);
+        if GetCustLedgerEntryLoadNoValue(CustLedgerEntry) <> '' then
+            exit(false);
+        if CustLedgerEntry."Document No." <> SourceDocumentNo then
+            if CustLedgerEntry."Document Type" in [CustLedgerEntry."Document Type"::Invoice, CustLedgerEntry."Document Type"::"Credit Memo"] then
+                exit(false);
+        SetCustLedgerEntryLoadNoValue(CustLedgerEntry, LoadNo);
+        CustLedgerEntry.Modify(false);
+        exit(true);
+    end;
+
+    procedure FillBlankVendorLedgerEntryLoadNo(var VendorLedgerEntry: Record "Vendor Ledger Entry"; LoadNo: Code[20]; SourceDocumentNo: Code[20]): Boolean
+    begin
+        if LoadNo = '' then
+            exit(false);
+        if GetVendorLedgerEntryLoadNoValue(VendorLedgerEntry) <> '' then
+            exit(false);
+        if VendorLedgerEntry."Document No." <> SourceDocumentNo then
+            if VendorLedgerEntry."Document Type" in [VendorLedgerEntry."Document Type"::Invoice, VendorLedgerEntry."Document Type"::"Credit Memo"] then
+                exit(false);
+        SetVendorLedgerEntryLoadNoValue(VendorLedgerEntry, LoadNo);
+        VendorLedgerEntry.Modify(false);
+        exit(true);
     end;
 
 

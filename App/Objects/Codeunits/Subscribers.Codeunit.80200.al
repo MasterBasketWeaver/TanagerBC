@@ -33,13 +33,16 @@ codeunit 80200 "BA Subscribers"
     local procedure PurchPostOnAfterUpdatePurchaseHeader(var VendorLedgerEntry: Record "Vendor Ledger Entry"; var PurchInvHeader: Record "Purch. Inv. Header"; var PurchCrMemoHdr: Record "Purch. Cr. Memo Hdr.")
     var
         RecRef: RecordRef;
+        LoadNo: Code[20];
     begin
         RecRef.GetTable(VendorLedgerEntry);
         if not RecRef.FieldExist(PopulateEntryLoadNos.VendorLedgerEntryLoadNoFieldNo()) then
             exit;
-
-        if (PurchInvHeader."No." <> '') and (PurchInvHeader."Pre-Assigned No." <> '') then begin
-            RecRef.Field(PopulateEntryLoadNos.VendorLedgerEntryLoadNoFieldNo()).Value(PurchInvHeader."Pre-Assigned No.");
+        if PurchInvHeader."No." = '' then
+            exit;
+        LoadNo := LoadNoMgt.ResolvePurchInvoiceLoadNo(PurchInvHeader);
+        if LoadNo <> '' then begin
+            RecRef.Field(PopulateEntryLoadNos.VendorLedgerEntryLoadNoFieldNo()).Value(LoadNo);
             RecRef.Modify(false);
         end;
     end;
@@ -48,75 +51,40 @@ codeunit 80200 "BA Subscribers"
     local procedure PurchPostOnRunOnBeforeFinalizePosting(var PurchInvHeader: Record "Purch. Inv. Header"; var PurchCrMemoHdr: Record "Purch. Cr. Memo Hdr.")
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
-        RecRef: RecordRef;
-        FldRef, FldRef2 : FieldRef;
-        LoadNo: Code[20];
     begin
-        if (PurchInvHeader."No." <> '') and (PurchInvHeader."Pre-Assigned No." <> '') and VendorLedgerEntry.Get(PurchInvHeader."Vendor Ledger Entry No.") then begin
-            RecRef.Open(Database::"G/L Entry");
-            if not RecRef.FieldExist(PopulateEntryLoadNos.GeneralLedgerEntryLoadNoFieldNo()) then
-                exit;
-            RecRef.Close();
-            RecRef.GetTable(VendorLedgerEntry);
-            if not RecRef.FieldExist(PopulateEntryLoadNos.VendorLedgerEntryLoadNoFieldNo()) then
-                exit;
-            FldRef := RecRef.Field(PopulateEntryLoadNos.VendorLedgerEntryLoadNoFieldNo());
-            if Format(FldRef.Value()) <> PurchInvHeader."Pre-Assigned No." then begin
-                FldRef.Value(PurchInvHeader."Pre-Assigned No.");
-                RecRef.Modify(false);
-                RecRef.Close();
-            end;
-            VendorLedgerEntry.CalcFields(Amount);
-            CopyLoadNoToGLEntry(false, PurchInvHeader."Pre-Assigned No.", VendorLedgerEntry.Amount, VendorLedgerEntry."Vendor No.", VendorLedgerEntry."Transaction No.", VendorLedgerEntry."Posting Date");
-            if VendorLedgerEntry.Get(VendorLedgerEntry."Closed by Entry No.") then begin
-                RecRef.GetTable(VendorLedgerEntry);
-                FldRef := RecRef.Field(PopulateEntryLoadNos.VendorLedgerEntryLoadNoFieldNo());
-                if Format(FldRef.Value()) <> PurchInvHeader."Pre-Assigned No." then begin
-                    FldRef.Value(PurchInvHeader."Pre-Assigned No.");
-                    RecRef.Modify(false);
-                end;
-                VendorLedgerEntry.CalcFields(Amount);
-                CopyLoadNoToGLEntry(false, PurchInvHeader."Pre-Assigned No.", VendorLedgerEntry.Amount, VendorLedgerEntry."Vendor No.", VendorLedgerEntry."Transaction No.", VendorLedgerEntry."Posting Date");
-            end;
+        if not LoadNoFieldsExist(false) then
+            exit;
+        if PurchInvHeader."No." <> '' then
+            if VendorLedgerEntry.Get(PurchInvHeader."Vendor Ledger Entry No.") then
+                SetPostedVendorLedgerEntryLoadNo(VendorLedgerEntry, LoadNoMgt.ResolvePurchInvoiceLoadNo(PurchInvHeader), PurchInvHeader."Pre-Assigned No.");
+        if PurchCrMemoHdr."No." <> '' then
+            if VendorLedgerEntry.Get(PurchCrMemoHdr."Vendor Ledger Entry No.") then
+                SetPostedVendorLedgerEntryLoadNo(VendorLedgerEntry, LoadNoMgt.ResolvePurchCrMemoLoadNo(PurchCrMemoHdr), PurchCrMemoHdr."Pre-Assigned No.");
+    end;
+
+    // The posted document's own entry and G/L rows take the resolved load. The entry that closed it is filled
+    // only when it is blank and is not another invoice or credit memo: those keep their own load.
+    local procedure SetPostedVendorLedgerEntryLoadNo(var VendorLedgerEntry: Record "Vendor Ledger Entry"; LoadNo: Code[20]; PreAssignedNo: Code[20])
+    var
+        ClosingVendorLedgerEntry: Record "Vendor Ledger Entry";
+        OldLoadNo: Code[20];
+    begin
+        if LoadNo = '' then
+            exit;
+        OldLoadNo := PopulateEntryLoadNos.GetVendorLedgerEntryLoadNoValue(VendorLedgerEntry);
+        if OldLoadNo <> LoadNo then begin
+            PopulateEntryLoadNos.SetVendorLedgerEntryLoadNoValue(VendorLedgerEntry, LoadNo);
+            VendorLedgerEntry.Modify(false);
         end;
-        if (PurchCrMemoHdr."No." <> '') and VendorLedgerEntry.Get(PurchCrMemoHdr."Vendor Ledger Entry No.") and (PurchCrMemoHdr."Applies-to Doc. No." = '') then begin
-            RecRef.GetTable(PurchCrMemoHdr);
-            if not RecRef.FieldExist(PopulateEntryLoadNos.PurchaseCreditMemoLoadNoFieldNo()) then
-                exit;
-            FldRef2 := RecRef.Field(PopulateEntryLoadNos.PurchaseCreditMemoLoadNoFieldNo());
-            LoadNo := Format(FldRef2.Value());
-            if LoadNo = '' then
-                LoadNo := PurchCrMemoHdr."Pre-Assigned No.";
-            if (LoadNo = '') and (PurchCrMemoHdr."No. Series" <> '') then
-                LoadNo := NoSeries.PeekNextNo(PurchCrMemoHdr."No. Series", PurchCrMemoHdr."Posting Date");
-            if LoadNo = '' then
-                LoadNo := PurchCrMemoHdr."No.";
-            RecRef.Close();
-            RecRef.Open(Database::"G/L Entry");
-            if not RecRef.FieldExist(PopulateEntryLoadNos.GeneralLedgerEntryLoadNoFieldNo()) then
-                exit;
-            RecRef.Close();
-            RecRef.GetTable(VendorLedgerEntry);
-            if not RecRef.FieldExist(PopulateEntryLoadNos.VendorLedgerEntryLoadNoFieldNo()) then
-                exit;
-            FldRef := RecRef.Field(PopulateEntryLoadNos.VendorLedgerEntryLoadNoFieldNo());
-            if Format(FldRef.Value()) <> LoadNo then begin
-                FldRef.Value(LoadNo);
-                RecRef.Modify(false);
-                RecRef.Close();
-            end;
-            VendorLedgerEntry.CalcFields(Amount);
-            CopyLoadNoToGLEntry(false, LoadNo, VendorLedgerEntry.Amount, VendorLedgerEntry."Vendor No.", VendorLedgerEntry."Transaction No.", VendorLedgerEntry."Posting Date");
-            if VendorLedgerEntry.Get(VendorLedgerEntry."Closed by Entry No.") then begin
-                RecRef.GetTable(VendorLedgerEntry);
-                FldRef := RecRef.Field(PopulateEntryLoadNos.VendorLedgerEntryLoadNoFieldNo());
-                if Format(FldRef.Value()) <> LoadNo then begin
-                    FldRef.Value(LoadNo);
-                    RecRef.Modify(false);
-                end;
-                VendorLedgerEntry.CalcFields(Amount);
-                CopyLoadNoToGLEntry(false, LoadNo, VendorLedgerEntry.Amount, VendorLedgerEntry."Vendor No.", VendorLedgerEntry."Transaction No.", VendorLedgerEntry."Posting Date");
-            end;
+        ReplaceDocumentGLEntryLoadNo(VendorLedgerEntry."Document No.", VendorLedgerEntry."Transaction No.", LoadNo, OldLoadNo, PreAssignedNo);
+        VendorLedgerEntry.CalcFields(Amount);
+        CopyLoadNoToGLEntry(false, LoadNo, VendorLedgerEntry.Amount, VendorLedgerEntry."Vendor No.", VendorLedgerEntry."Transaction No.", VendorLedgerEntry."Posting Date");
+
+        if not ClosingVendorLedgerEntry.Get(VendorLedgerEntry."Closed by Entry No.") then
+            exit;
+        if PopulateEntryLoadNos.FillBlankVendorLedgerEntryLoadNo(ClosingVendorLedgerEntry, LoadNo, VendorLedgerEntry."Document No.") then begin
+            ClosingVendorLedgerEntry.CalcFields(Amount);
+            CopyLoadNoToGLEntry(false, LoadNo, ClosingVendorLedgerEntry.Amount, ClosingVendorLedgerEntry."Vendor No.", ClosingVendorLedgerEntry."Transaction No.", ClosingVendorLedgerEntry."Posting Date");
         end;
     end;
 
@@ -138,13 +106,16 @@ codeunit 80200 "BA Subscribers"
     local procedure SalesPostOnAfterUpdateSalesHeader(var CustLedgerEntry: Record "Cust. Ledger Entry"; var SalesInvoiceHeader: Record "Sales Invoice Header"; var SalesCrMemoHeader: Record "Sales Cr.Memo Header")
     var
         RecRef: RecordRef;
+        LoadNo: Code[20];
     begin
         RecRef.GetTable(CustLedgerEntry);
         if not RecRef.FieldExist(PopulateEntryLoadNos.CustomerLedgerEntryLoadNoFieldNo()) then
             exit;
-
-        if (SalesInvoiceHeader."No." <> '') and (SalesInvoiceHeader."Pre-Assigned No." <> '') then begin
-            RecRef.Field(PopulateEntryLoadNos.CustomerLedgerEntryLoadNoFieldNo()).Value(SalesInvoiceHeader."Pre-Assigned No.");
+        if SalesInvoiceHeader."No." = '' then
+            exit;
+        LoadNo := LoadNoMgt.ResolveSalesInvoiceLoadNo(SalesInvoiceHeader);
+        if LoadNo <> '' then begin
+            RecRef.Field(PopulateEntryLoadNos.CustomerLedgerEntryLoadNoFieldNo()).Value(LoadNo);
             RecRef.Modify(false);
         end;
     end;
@@ -153,77 +124,62 @@ codeunit 80200 "BA Subscribers"
     local procedure SalesPostOnRunOnBeforeFinalizePosting(var SalesInvoiceHeader: Record "Sales Invoice Header"; var SalesCrMemoHeader: Record "Sales Cr.Memo Header")
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
-        RecRef: RecordRef;
-        FldRef, FldRef2 : FieldRef;
-        LoadNo: Code[20];
     begin
-        if (SalesInvoiceHeader."No." <> '') and (SalesInvoiceHeader."Pre-Assigned No." <> '') and CustLedgerEntry.Get(SalesInvoiceHeader."Cust. Ledger Entry No.") then begin
-            RecRef.Open(Database::"G/L Entry");
-            if not RecRef.FieldExist(PopulateEntryLoadNos.GeneralLedgerEntryLoadNoFieldNo()) then
-                exit;
-            RecRef.Close();
-            RecRef.GetTable(CustLedgerEntry);
-            if not RecRef.FieldExist(PopulateEntryLoadNos.CustomerLedgerEntryLoadNoFieldNo()) then
-                exit;
-            FldRef := RecRef.Field(PopulateEntryLoadNos.CustomerLedgerEntryLoadNoFieldNo());
-            if Format(FldRef.Value()) <> SalesInvoiceHeader."Pre-Assigned No." then begin
-                FldRef.Value(SalesInvoiceHeader."Pre-Assigned No.");
-                RecRef.Modify(false);
-                RecRef.Close();
-            end;
-            CustLedgerEntry.CalcFields(Amount);
-            CopyLoadNoToGLEntry(true, SalesInvoiceHeader."Pre-Assigned No.", CustLedgerEntry.Amount, CustLedgerEntry."Customer No.", CustLedgerEntry."Transaction No.", CustLedgerEntry."Posting Date");
-            if CustLedgerEntry.Get(CustLedgerEntry."Closed by Entry No.") then begin
-                RecRef.GetTable(CustLedgerEntry);
-                FldRef := RecRef.Field(PopulateEntryLoadNos.CustomerLedgerEntryLoadNoFieldNo());
-                if Format(FldRef.Value()) <> SalesInvoiceHeader."Pre-Assigned No." then begin
-                    FldRef.Value(SalesInvoiceHeader."Pre-Assigned No.");
-                    RecRef.Modify(false);
-                end;
-                CustLedgerEntry.CalcFields(Amount);
-                CopyLoadNoToGLEntry(true, SalesInvoiceHeader."Pre-Assigned No.", CustLedgerEntry.Amount, CustLedgerEntry."Customer No.", CustLedgerEntry."Transaction No.", CustLedgerEntry."Posting Date");
-            end;
-        end;
+        if not LoadNoFieldsExist(true) then
+            exit;
+        if SalesInvoiceHeader."No." <> '' then
+            if CustLedgerEntry.Get(SalesInvoiceHeader."Cust. Ledger Entry No.") then
+                SetPostedCustLedgerEntryLoadNo(CustLedgerEntry, LoadNoMgt.ResolveSalesInvoiceLoadNo(SalesInvoiceHeader), SalesInvoiceHeader."Pre-Assigned No.");
+        if SalesCrMemoHeader."No." <> '' then
+            if CustLedgerEntry.Get(SalesCrMemoHeader."Cust. Ledger Entry No.") then
+                SetPostedCustLedgerEntryLoadNo(CustLedgerEntry, LoadNoMgt.ResolveSalesCrMemoLoadNo(SalesCrMemoHeader), SalesCrMemoHeader."Pre-Assigned No.");
+    end;
 
-        if (SalesCrMemoHeader."No." <> '') and CustLedgerEntry.Get(SalesCrMemoHeader."Cust. Ledger Entry No.") and (SalesCrMemoHeader."Applies-to Doc. No." = '') then begin
-            RecRef.GetTable(SalesCrMemoHeader);
-            if not RecRef.FieldExist(PopulateEntryLoadNos.SalesCreditMemoLoadNoFieldNo()) then
-                exit;
-            FldRef2 := RecRef.Field(PopulateEntryLoadNos.SalesCreditMemoLoadNoFieldNo());
-            LoadNo := Format(FldRef2.Value());
-            if LoadNo = '' then
-                LoadNo := SalesCrMemoHeader."Pre-Assigned No.";
-            if (LoadNo = '') and (SalesCrMemoHeader."No. Series" <> '') then
-                LoadNo := NoSeries.PeekNextNo(SalesCrMemoHeader."No. Series", SalesCrMemoHeader."Posting Date");
-            if LoadNo = '' then
-                LoadNo := SalesCrMemoHeader."No.";
-            RecRef.Close();
-            RecRef.Open(Database::"G/L Entry");
-            if not RecRef.FieldExist(PopulateEntryLoadNos.GeneralLedgerEntryLoadNoFieldNo()) then
-                exit;
-            RecRef.Close();
-            RecRef.GetTable(CustLedgerEntry);
-            if not RecRef.FieldExist(PopulateEntryLoadNos.CustomerLedgerEntryLoadNoFieldNo()) then
-                exit;
-            FldRef := RecRef.Field(PopulateEntryLoadNos.CustomerLedgerEntryLoadNoFieldNo());
-            if Format(FldRef.Value()) <> LoadNo then begin
-                FldRef.Value(LoadNo);
-                RecRef.Modify(false);
-                RecRef.Close();
-            end;
-            CustLedgerEntry.CalcFields(Amount);
-            CopyLoadNoToGLEntry(true, LoadNo, CustLedgerEntry.Amount, CustLedgerEntry."Customer No.", CustLedgerEntry."Transaction No.", CustLedgerEntry."Posting Date");
-            if CustLedgerEntry.Get(CustLedgerEntry."Closed by Entry No.") then begin
-                RecRef.GetTable(CustLedgerEntry);
-                FldRef := RecRef.Field(PopulateEntryLoadNos.CustomerLedgerEntryLoadNoFieldNo());
-                if Format(FldRef.Value()) <> LoadNo then begin
-                    FldRef.Value(LoadNo);
+    // Same rule as SetPostedVendorLedgerEntryLoadNo.
+    local procedure SetPostedCustLedgerEntryLoadNo(var CustLedgerEntry: Record "Cust. Ledger Entry"; LoadNo: Code[20]; PreAssignedNo: Code[20])
+    var
+        ClosingCustLedgerEntry: Record "Cust. Ledger Entry";
+        OldLoadNo: Code[20];
+    begin
+        if LoadNo = '' then
+            exit;
+        OldLoadNo := PopulateEntryLoadNos.GetCustLedgerEntryLoadNoValue(CustLedgerEntry);
+        if OldLoadNo <> LoadNo then begin
+            PopulateEntryLoadNos.SetCustLedgerEntryLoadNoValue(CustLedgerEntry, LoadNo);
+            CustLedgerEntry.Modify(false);
+        end;
+        ReplaceDocumentGLEntryLoadNo(CustLedgerEntry."Document No.", CustLedgerEntry."Transaction No.", LoadNo, OldLoadNo, PreAssignedNo);
+        CustLedgerEntry.CalcFields(Amount);
+        CopyLoadNoToGLEntry(true, LoadNo, CustLedgerEntry.Amount, CustLedgerEntry."Customer No.", CustLedgerEntry."Transaction No.", CustLedgerEntry."Posting Date");
+
+        if not ClosingCustLedgerEntry.Get(CustLedgerEntry."Closed by Entry No.") then
+            exit;
+        if PopulateEntryLoadNos.FillBlankCustLedgerEntryLoadNo(ClosingCustLedgerEntry, LoadNo, CustLedgerEntry."Document No.") then begin
+            ClosingCustLedgerEntry.CalcFields(Amount);
+            CopyLoadNoToGLEntry(true, LoadNo, ClosingCustLedgerEntry.Amount, ClosingCustLedgerEntry."Customer No.", ClosingCustLedgerEntry."Transaction No.", ClosingCustLedgerEntry."Posting Date");
+        end;
+    end;
+
+    // Nalashaa stamps the document's G/L rows with the raw Pre-Assigned No. while posting; replace only that
+    // (or a blank or the entry's previous value) on this document's own transaction.
+    local procedure ReplaceDocumentGLEntryLoadNo(DocumentNo: Code[20]; TransactionNo: Integer; LoadNo: Code[20]; OldLoadNo: Code[20]; PreAssignedNo: Code[20])
+    var
+        GLEntry: Record "G/L Entry";
+        RecRef: RecordRef;
+    begin
+        GLEntry.SetCurrentKey("Transaction No.");
+        GLEntry.SetRange("Transaction No.", TransactionNo);
+        GLEntry.SetRange("Document No.", DocumentNo);
+        RecRef.GetTable(GLEntry);
+        RecRef.Field(PopulateEntryLoadNos.GeneralLedgerEntryLoadNoFieldNo()).SetFilter('%1|%2|%3', '', OldLoadNo, PreAssignedNo);
+        if RecRef.FindSet(true) then
+            repeat
+                if Format(RecRef.Field(PopulateEntryLoadNos.GeneralLedgerEntryLoadNoFieldNo()).Value()) <> LoadNo then begin
+                    RecRef.Field(PopulateEntryLoadNos.GeneralLedgerEntryLoadNoFieldNo()).Value(LoadNo);
                     RecRef.Modify(false);
                 end;
-                CustLedgerEntry.CalcFields(Amount);
-                CopyLoadNoToGLEntry(true, LoadNo, CustLedgerEntry.Amount, CustLedgerEntry."Customer No.", CustLedgerEntry."Transaction No.", CustLedgerEntry."Posting Date");
-            end;
-        end;
+            until RecRef.Next() = 0;
+        RecRef.Close();
     end;
 
 
@@ -543,7 +499,7 @@ codeunit 80200 "BA Subscribers"
     begin
         if TempVendorLedgerEntry.FindSet() then
             repeat
-                if VendorLedgerEntry.Get(TempVendorLedgerEntry."Entry No.") and (VendorLedgerEntry."Document Type" <> VendorLedgerEntry."Document Type"::Invoice) then begin
+                if VendorLedgerEntry.Get(TempVendorLedgerEntry."Entry No.") and not (VendorLedgerEntry."Document Type" in [VendorLedgerEntry."Document Type"::Invoice, VendorLedgerEntry."Document Type"::"Credit Memo"]) then begin
                     PopulateEntryLoadNos.SetVendorLedgerEntryLoadNoValue(VendorLedgerEntry, '');
                     VendorLedgerEntry.Modify(false);
                     VendorLedgerEntry.CalcFields(Amount);
@@ -557,10 +513,10 @@ codeunit 80200 "BA Subscribers"
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
     begin
-        TempCustLedgerEntry.SetFilter("Document Type", '<>%1', CustLedgerEntry."Document Type"::Invoice);
+        TempCustLedgerEntry.SetFilter("Document Type", '<>%1&<>%2', CustLedgerEntry."Document Type"::Invoice, CustLedgerEntry."Document Type"::"Credit Memo");
         if TempCustLedgerEntry.FindSet() then
             repeat
-                if CustLedgerEntry.Get(TempCustLedgerEntry."Entry No.") and (CustLedgerEntry."Document Type" <> CustLedgerEntry."Document Type"::Invoice) then begin
+                if CustLedgerEntry.Get(TempCustLedgerEntry."Entry No.") and not (CustLedgerEntry."Document Type" in [CustLedgerEntry."Document Type"::Invoice, CustLedgerEntry."Document Type"::"Credit Memo"]) then begin
                     PopulateEntryLoadNos.SetCustLedgerEntryLoadNoValue(CustLedgerEntry, '');
                     CustLedgerEntry.Modify(false);
                     CustLedgerEntry.CalcFields(Amount);
@@ -790,10 +746,11 @@ codeunit 80200 "BA Subscribers"
     begin
         if LoadNos.Count() = 0 then
             exit('');
-        LoadNo := LoadNos.Get(1);
-        LoadNos.RemoveAt(1);
         foreach LoadNo in LoadNos do
-            MultiLoadNo := StrSubstNo('%1,%2', MultiLoadNo, LoadNo);
+            if MultiLoadNo = '' then
+                MultiLoadNo := LoadNo
+            else
+                MultiLoadNo := StrSubstNo('%1,%2', MultiLoadNo, LoadNo);
         exit(MultiLoadNo);
     end;
 
@@ -867,7 +824,7 @@ codeunit 80200 "BA Subscribers"
 
 
     var
-        NoSeries: Codeunit "No. Series";
         SingleInstance: Codeunit "BA Single Instance";
         PopulateEntryLoadNos: Codeunit "BA Populate Entry Load Nos.";
+        LoadNoMgt: Codeunit "BA Load No. Mgt.";
 }
