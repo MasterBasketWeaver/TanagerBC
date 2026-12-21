@@ -331,7 +331,8 @@ codeunit 80206 "BA Load No. Mgt."
 
 
     // Posting copies the unposted header's Load No. (Nalashaa fills it from the invoice's Pre-Assigned No., often a
-    // draft INV number). Only a blank or document-number value is replaced, and never by a document number.
+    // draft INV number or <load>-N / <load>-WO). Only a blank, document-number or suffixed value is replaced, and
+    // never by a document number.
     // The caller's record is refreshed because Sales-Post modifies it again in FinalizePosting.
     procedure UpdatePostedSalesCrMemoLoadNo(var SalesCrMemoHeader: Record "Sales Cr.Memo Header"; LoadNo: Code[20])
     var
@@ -365,7 +366,8 @@ codeunit 80206 "BA Load No. Mgt."
         if CurrentLoadNo = LoadNo then
             exit(false);
         if not IsDocumentNo(CurrentLoadNo, DocumentNo, NoSeriesCode) then
-            exit(false);
+            if StripLoadNoSuffix(CurrentLoadNo) = CurrentLoadNo then
+                exit(false);
         RecRef.Field(LoadNoFieldNo).Value(LoadNo);
         RecRef.Modify(false);
         exit(true);
