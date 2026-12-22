@@ -43,6 +43,26 @@ table 80202 "BA Payment Load No. Fill"
         {
             Caption = 'Vendor Ledger Entry No.';
         }
+        field(10; "Transaction No."; Integer)
+        {
+            Caption = 'Transaction No.';
+        }
+        field(11; "Document No."; Code[20])
+        {
+            Caption = 'Document No.';
+        }
+        field(12; "G/L Entry No."; Integer)
+        {
+            Caption = 'G/L Entry No.';
+        }
+        field(13; "Expected List"; Code[2048])
+        {
+            Caption = 'Expected List';
+        }
+        field(14; "Previous List"; Code[2048])
+        {
+            Caption = 'Previous List';
+        }
     }
 
     keys
