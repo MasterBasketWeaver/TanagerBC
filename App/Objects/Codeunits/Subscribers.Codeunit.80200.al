@@ -602,7 +602,7 @@ codeunit 80200 "BA Subscribers"
             exit;
         end;
 
-        MultiLoadNo := JoinLoadNos(LoadNos);
+        MultiLoadNo := LoadNoMgt.JoinLoadNos(LoadNos);
         foreach EntryNo in EntryNos do
             if VendorLedgerEntry.Get(EntryNo) then begin
                 LoadNo := PopulateEntryLoadNos.GetVendorLedgerEntryLoadNoValue(VendorLedgerEntry);
@@ -665,7 +665,7 @@ codeunit 80200 "BA Subscribers"
             exit;
         end;
 
-        MultiLoadNo := JoinLoadNos(LoadNos);
+        MultiLoadNo := LoadNoMgt.JoinLoadNos(LoadNos);
         foreach EntryNo in EntryNos do
             if CustLedgerEntry.Get(EntryNo) then begin
                 LoadNo := PopulateEntryLoadNos.GetCustLedgerEntryLoadNoValue(CustLedgerEntry);
@@ -748,22 +748,6 @@ codeunit 80200 "BA Subscribers"
 
         RecRef.Open(Database::"G/L Entry");
         exit(RecRef.FieldExist(PopulateEntryLoadNos.GeneralLedgerEntryLoadNoFieldNo()));
-    end;
-
-
-    local procedure JoinLoadNos(var LoadNos: List of [Code[20]]): Text
-    var
-        MultiLoadNo: Text;
-        LoadNo: Code[20];
-    begin
-        if LoadNos.Count() = 0 then
-            exit('');
-        foreach LoadNo in LoadNos do
-            if MultiLoadNo = '' then
-                MultiLoadNo := LoadNo
-            else
-                MultiLoadNo := StrSubstNo('%1,%2', MultiLoadNo, LoadNo);
-        exit(MultiLoadNo);
     end;
 
 

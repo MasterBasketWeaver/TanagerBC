@@ -39,6 +39,10 @@ table 80202 "BA Payment Load No. Fill"
         {
             Caption = 'Filled Count';
         }
+        field(9; "Vendor Ledger Entry No."; Integer)
+        {
+            Caption = 'Vendor Ledger Entry No.';
+        }
     }
 
     keys

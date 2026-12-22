@@ -115,6 +115,21 @@ codeunit 80206 "BA Load No. Mgt."
         exit((NoSeriesCode <> '') and (Prefix = NoSeriesPrefix(NoSeriesCode)));
     end;
 
+    procedure JoinLoadNos(var LoadNos: List of [Code[20]]): Text
+    var
+        MultiLoadNo: Text;
+        LoadNo: Code[20];
+    begin
+        if LoadNos.Count() = 0 then
+            exit('');
+        foreach LoadNo in LoadNos do
+            if MultiLoadNo = '' then
+                MultiLoadNo := LoadNo
+            else
+                MultiLoadNo := StrSubstNo('%1,%2', MultiLoadNo, LoadNo);
+        exit(MultiLoadNo);
+    end;
+
     procedure StripLoadNoSuffix(Value: Code[20]): Code[20]
     var
         Base, Suffix : Text;
