@@ -21,5 +21,9 @@ permissionset 80200 "BA Factor Comp. Mgt."
         page "BA Sales Cr. Memo Headers API" = X,
         page "BA Purch. Inv. Headers API" = X,
         page "BA Purch. Cr. Memo Headers API" = X,
-        page "BA Load No. Correction API" = X;
+        page "BA Load No. Correction API" = X,
+        codeunit "BA Fill Payment Load Nos." = X,
+        table "BA Payment Load No. Fill" = X,
+        tabledata "BA Payment Load No. Fill" = RIMD,
+        page "BA Payment Load No. Fill API" = X;
 }

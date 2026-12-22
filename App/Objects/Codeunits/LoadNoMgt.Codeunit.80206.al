@@ -16,6 +16,7 @@ codeunit 80206 "BA Load No. Mgt."
         LoadNoWordTok: Label 'no', Locked = true;
         // Write-off and reversal credit memos are numbered <load>-WO and <load>-R.
         LoadNoSuffixesTok: Label 'WO,R', Locked = true;
+        LoadNoPrefixesTok: Label 'AL-,DDT-,TL-', Locked = true;
         LoadNoSeparatorsTok: Label ' #:/.=-', Locked = true;
 
 
@@ -129,6 +130,19 @@ codeunit 80206 "BA Load No. Mgt."
         if (Suffix <> '') and (IsDigits(Suffix) or LoadNoSuffixes().Contains(Suffix)) then
             exit(CopyStr(Base, 1, 20));
         exit(Value);
+    end;
+
+    // Stricter than not IsDocumentNo: anything that isn't <prefix><load><suffix> is refused, whatever it is.
+    procedure IsLoadNo(Value: Code[20]; DocumentNo: Code[20]): Boolean
+    var
+        Prefix: Text;
+    begin
+        if (Value = '') or (Value = DocumentNo) then
+            exit(false);
+        foreach Prefix in LoadNoPrefixes() do
+            if CopyStr(Value, 1, StrLen(Prefix)) = Prefix then
+                exit(IsLoadShaped(StripLoadNoSuffix(CopyStr(Value, StrLen(Prefix) + 1, MaxStrLen(Value)))));
+        exit(IsLoadShaped(StripLoadNoSuffix(Value)));
     end;
 
     local procedure ResolveFromTexts(Candidate: Code[20]; DocumentNo: Code[20]; var LineTexts: List of [Text]; ExternalLoadNo: Code[20]): Code[20]
@@ -388,6 +402,14 @@ codeunit 80206 "BA Load No. Mgt."
     begin
         Suffixes := LoadNoSuffixesTok;
         exit(Suffixes.Split(','));
+    end;
+
+    local procedure LoadNoPrefixes(): List of [Text]
+    var
+        Prefixes: Text;
+    begin
+        Prefixes := LoadNoPrefixesTok;
+        exit(Prefixes.Split(','));
     end;
 
     local procedure LoadNoDigits(): Integer
