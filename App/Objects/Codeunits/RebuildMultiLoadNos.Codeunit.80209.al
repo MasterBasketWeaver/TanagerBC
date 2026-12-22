@@ -24,7 +24,6 @@ codeunit 80209 "BA Rebuild Multi-Load Nos."
         NoAppliedEntriesTok: Label 'NoAppliedEntries', Locked = true;
         ClearedTok: Label 'Cleared', Locked = true;
         UnexpectedLoadTok: Label 'UnexpectedLoad', Locked = true;
-        PartAppliedLoadTok: Label 'PartAppliedLoad', Locked = true;
         UnusualValueTok: Label 'UnusualValue', Locked = true;
         TooLongTok: Label 'TooLong', Locked = true;
         RestoredTok: Label 'Restored', Locked = true;
@@ -117,8 +116,6 @@ codeunit 80209 "BA Rebuild Multi-Load Nos."
                     Outcome := UnusualValueTok;
                 UnexpectedLoadNos.Count() > 0:
                     Outcome := UnexpectedLoadTok;
-                PartAppliedLoadNos.Count() > 0:
-                    Outcome := PartAppliedLoadTok;
                 StrLen(NewList) > MaxStrLen(GLEntry."BA Multi-Load No."):
                     Outcome := TooLongTok;
                 else begin
@@ -293,7 +290,8 @@ codeunit 80209 "BA Rebuild Multi-Load Nos."
 
     // A batch shares one applying entry among many payments, so its loads are read once per call. Ledger entry numbers
     // are unique across customers and vendors (both come from G/L Entry), so the number alone is the key.
-    // An invoice that another entry closed was only part paid here: its load is listed apart, for the user to decide.
+    // An invoice that another entry closed was only part paid here. Its load is in the list like any other, and is also
+    // reported apart because no closing link shows it: the caller has to check it against the applications.
     local procedure CollectLoadNos(ApplyingEntryNo: Integer)
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
