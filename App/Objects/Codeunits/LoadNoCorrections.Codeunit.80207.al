@@ -43,6 +43,8 @@ codeunit 80207 "BA Load No. Corrections"
                 CorrectCustLedgerEntry(LoadNoCorrection."Ledger Entry No.");
             LoadNoCorrection.Ledger::Vendor:
                 CorrectVendorLedgerEntry(LoadNoCorrection."Ledger Entry No.");
+            LoadNoCorrection.Ledger::GLEntry:
+                CorrectSingleGLEntry(LoadNoCorrection."Ledger Entry No.");
             else
                 LoadNoCorrection.FieldError(Ledger);
         end;
@@ -119,6 +121,22 @@ codeunit 80207 "BA Load No. Corrections"
                         GLEntry2.Modify(false);
                     end;
             until GLEntry.Next() = 0;
+    end;
+
+    // One payment document can pay several loads, so its G/L entries need different values.
+    local procedure CorrectSingleGLEntry(EntryNo: Integer)
+    var
+        GLEntry: Record "G/L Entry";
+        Target: Text;
+    begin
+        Target := StrSubstNo(GLEntryTxt, EntryNo);
+        GLEntry.Get(EntryNo);
+        CheckDocumentNo(Target, GLEntry."Document No.");
+        if NeedsUpdate(Target, PopulateEntryLoadNos.GetGeneralLedgerEntryLoadNoValue(GLEntry)) then
+            if not DryRun then begin
+                PopulateEntryLoadNos.SetGeneralLedgerEntryLoadNoValue(GLEntry, NewLoadNo);
+                GLEntry.Modify(false);
+            end;
     end;
 
     local procedure CheckDocumentNo(Target: Text; ActualDocumentNo: Code[20])

@@ -33,8 +33,8 @@ table 80201 "BA Load No. Correction"
         field(9; Ledger; Option)
         {
             Caption = 'Ledger';
-            OptionMembers = " ",Customer,Vendor;
-            OptionCaption = ' ,Customer,Vendor';
+            OptionMembers = " ",Customer,Vendor,GLEntry;
+            OptionCaption = ' ,Customer,Vendor,G/L Entry';
         }
         field(10; "Ledger Entry No."; Integer)
         {
