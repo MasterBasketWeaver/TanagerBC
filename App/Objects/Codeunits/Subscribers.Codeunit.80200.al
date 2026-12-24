@@ -355,10 +355,12 @@ codeunit 80200 "BA Subscribers"
         LoadNo, AppliedToDocNo : Code[20];
         EntryNos: List of [Integer];
         EntryNo, LineNo : Integer;
+        MultiLoadSources: Dictionary of [Text, Boolean];
+        MultiLoadSourceTok: Label '%1|%2', Locked = true;
     begin
         RecRef.Open(Database::"Vendor Ledger Entry");
         if RecRef.FieldExist(PopulateEntryLoadNos.VendorLedgerEntryLoadNoFieldNo()) then begin
-            EntryNos := SingleInstance.GetVendorLedgerEntryNo();
+            EntryNos := DistinctEntryNos(SingleInstance.GetVendorLedgerEntryNo());
             foreach EntryNo in EntryNos do begin
                 VendorLedgerEntry.Get(EntryNo);
                 VendorLedgerEntry.CalcFields(Amount);
@@ -373,15 +375,17 @@ codeunit 80200 "BA Subscribers"
             EntryNos := SingleInstance.GetMultiLoadVendorLedgerEntryNo();
             foreach EntryNo in EntryNos do begin
                 VendorLedgerEntry.Get(EntryNo);
-                SetMultiLoadNos(false, VendorLedgerEntry."Vendor No.", VendorLedgerEntry."Transaction No.");
+                if MultiLoadSources.Add(StrSubstNo(MultiLoadSourceTok, VendorLedgerEntry."Transaction No.", VendorLedgerEntry."Vendor No."), true) then
+                    SetMultiLoadNos(false, VendorLedgerEntry."Vendor No.", VendorLedgerEntry."Transaction No.");
             end;
             Clear(EntryNos);
+            Clear(MultiLoadSources);
         end;
         RecRef.Close();
 
         RecRef.Open(Database::"Cust. Ledger Entry");
         if RecRef.FieldExist(PopulateEntryLoadNos.CustomerLedgerEntryLoadNoFieldNo()) then begin
-            EntryNos := SingleInstance.GetCustomerLedgerEntryNo();
+            EntryNos := DistinctEntryNos(SingleInstance.GetCustomerLedgerEntryNo());
             foreach EntryNo in EntryNos do begin
                 CustLedgerEntry.Get(EntryNo);
                 CustLedgerEntry.CalcFields(Amount);
@@ -396,7 +400,8 @@ codeunit 80200 "BA Subscribers"
             EntryNos := SingleInstance.GetMultiLoadCustomerLedgerEntryNo();
             foreach EntryNo in EntryNos do begin
                 CustLedgerEntry.Get(EntryNo);
-                SetMultiLoadNos(true, CustLedgerEntry."Customer No.", CustLedgerEntry."Transaction No.");
+                if MultiLoadSources.Add(StrSubstNo(MultiLoadSourceTok, CustLedgerEntry."Transaction No.", CustLedgerEntry."Customer No."), true) then
+                    SetMultiLoadNos(true, CustLedgerEntry."Customer No.", CustLedgerEntry."Transaction No.");
             end;
         end;
 
@@ -407,6 +412,17 @@ codeunit 80200 "BA Subscribers"
 
 
 
+    // Each application adds its applying entry again.
+    local procedure DistinctEntryNos(EntryNos: List of [Integer]): List of [Integer]
+    var
+        Distinct: Dictionary of [Integer, Boolean];
+        EntryNo: Integer;
+    begin
+        foreach EntryNo in EntryNos do
+            if Distinct.Add(EntryNo, true) then;
+        exit(Distinct.Keys());
+    end;
+
     local procedure SetMultiLoadNos(IsCustomer: Boolean; SourceNo: Code[20]; TransactionNo: Integer)
     var
         GLEntry, GLEntry2 : Record "G/L Entry";
@@ -415,22 +431,13 @@ codeunit 80200 "BA Subscribers"
         LoadNo: Code[20];
         HasEntryWithoutLoad: Boolean;
     begin
-        RecRef.GetTable(GLEntry);
-        RecRef.Field(PopulateEntryLoadNos.GeneralLedgerEntryLoadNoFieldNo()).SetRange('');
-        RecRef.SetTable(GLEntry);
-        GLEntry.SetRange("Transaction No.", TransactionNo);
-        if IsCustomer then
-            GLEntry.SetRange("Bal. Account Type", GLEntry."Bal. Account Type"::Customer)
-        else
-            GLEntry.SetRange("Bal. Account Type", GLEntry."Bal. Account Type"::Vendor);
-        GLEntry.SetRange("Bal. Account No.", SourceNo);
-        GLEntry.SetRange("BA Multi-Load No.", '');
-        if not GLEntry.FindFirst() then
+        if not FindOnlyBlankBalancingEntry(GLEntry, IsCustomer, SourceNo, TransactionNo) then
             exit;
 
         RecRef.GetTable(GLEntry2);
         RecRef.Field(PopulateEntryLoadNos.GeneralLedgerEntryLoadNoFieldNo()).SetFilter('<>%1', '');
         RecRef.SetTable(GLEntry2);
+        GLEntry2.SetCurrentKey("Transaction No.");
         GLEntry2.SetFilter("Entry No.", '<>%1', GLEntry."Entry No.");
         GLEntry2.SetRange("Transaction No.", TransactionNo);
         if IsCustomer then
@@ -457,6 +464,49 @@ codeunit 80200 "BA Subscribers"
 
         GLEntry."BA Multi-Load No." := CopyStr(LoadNoMgt.JoinLoadNos(LoadNos), 1, MaxStrLen(GLEntry."BA Multi-Load No."));
         GLEntry.Modify(false);
+    end;
+
+    // With several blank bank rows it can't be told which one the list belongs to. When every payment has its own bank row,
+    // that row already holds what is known of the payment's loads.
+    local procedure FindOnlyBlankBalancingEntry(var GLEntry: Record "G/L Entry"; IsCustomer: Boolean; SourceNo: Code[20]; TransactionNo: Integer): Boolean
+    var
+        BlankEntryNo, BalancingEntryCount : Integer;
+    begin
+        GLEntry.SetCurrentKey("Transaction No.");
+        GLEntry.SetRange("Transaction No.", TransactionNo);
+        SetBalancingFilter(GLEntry, IsCustomer, SourceNo);
+        if GLEntry.FindSet() then
+            repeat
+                BalancingEntryCount += 1;
+                if (GLEntry."BA Multi-Load No." = '') and (PopulateEntryLoadNos.GetGeneralLedgerEntryLoadNoValue(GLEntry) = '') then begin
+                    if BlankEntryNo <> 0 then
+                        exit(false);
+                    BlankEntryNo := GLEntry."Entry No.";
+                end;
+            until GLEntry.Next() = 0;
+        if BlankEntryNo = 0 then
+            exit(false);
+        if (BalancingEntryCount > 1) and (BalancingEntryCount = CountLedgerEntries(IsCustomer, SourceNo, TransactionNo)) then
+            exit(false);
+        GLEntry.Reset();
+        exit(GLEntry.Get(BlankEntryNo));
+    end;
+
+    local procedure CountLedgerEntries(IsCustomer: Boolean; SourceNo: Code[20]; TransactionNo: Integer): Integer
+    var
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+    begin
+        if IsCustomer then begin
+            CustLedgerEntry.SetCurrentKey("Transaction No.");
+            CustLedgerEntry.SetRange("Transaction No.", TransactionNo);
+            CustLedgerEntry.SetRange("Customer No.", SourceNo);
+            exit(CustLedgerEntry.Count());
+        end;
+        VendorLedgerEntry.SetCurrentKey("Transaction No.");
+        VendorLedgerEntry.SetRange("Transaction No.", TransactionNo);
+        VendorLedgerEntry.SetRange("Vendor No.", SourceNo);
+        exit(VendorLedgerEntry.Count());
     end;
 
     // The bank row covers every payment in the transaction, so one that has no single load keeps the row from getting one.
@@ -515,6 +565,10 @@ codeunit 80200 "BA Subscribers"
         GLEntry: Record "G/L Entry";
         RecRef: RecordRef;
     begin
+        if DocumentPayments.IsSharedDocument(IsCustomer, LedgerEntryNo, SourceNo, DocumentNo, TransactionNo) then begin
+            WriteLoadNosToOwnGLEntries(LedgerEntryNo, Amount, '', LoadNo, '', true);
+            exit;
+        end;
         RecRef.Open(Database::"G/L Entry");
         RecRef.Field(PopulateEntryLoadNos.GeneralLedgerEntryLoadNoFieldNo()).SetRange('');
         RecRef.SetTable(GLEntry);
@@ -534,8 +588,6 @@ codeunit 80200 "BA Subscribers"
             until GLEntry.Next() = 0;
 
         SetBalancingFilter(GLEntry, IsCustomer, SourceNo);
-        if DocumentHasOtherLedgerEntry(IsCustomer, LedgerEntryNo, SourceNo, DocumentNo, TransactionNo) then
-            GLEntry.SetRange("Entry No.", FindOwnBalancingEntryNo(IsCustomer, LedgerEntryNo, SourceNo, DocumentNo, TransactionNo));
         if GLEntry.FindSet(true) then
             repeat
                 PopulateEntryLoadNos.SetGeneralLedgerEntryLoadNoValue(GLEntry, LoadNo);
@@ -548,23 +600,29 @@ codeunit 80200 "BA Subscribers"
     local procedure SetEntryGLLoadNos(IsCustomer: Boolean; LedgerEntryNo: Integer; Amount: Decimal; SourceNo: Code[20]; DocumentNo: Code[20]; TransactionNo: Integer; OldLoadNo: Code[20]; LoadNo: Code[20]; MultiLoadNo: Text; KeepMultiLoadNo: Boolean)
     var
         GLEntry: Record "G/L Entry";
-        SharedDocument: Boolean;
     begin
-        SharedDocument := DocumentHasOtherLedgerEntry(IsCustomer, LedgerEntryNo, SourceNo, DocumentNo, TransactionNo);
+        if DocumentPayments.IsSharedDocument(IsCustomer, LedgerEntryNo, SourceNo, DocumentNo, TransactionNo) then begin
+            WriteLoadNosToOwnGLEntries(LedgerEntryNo, Amount, OldLoadNo, LoadNo, MultiLoadNo, KeepMultiLoadNo);
+            exit;
+        end;
         GLEntry.SetCurrentKey("Transaction No.");
         GLEntry.SetRange("Transaction No.", TransactionNo);
         GLEntry.SetRange("Document No.", DocumentNo);
         SetSourceFilter(GLEntry, IsCustomer, SourceNo);
-        if SharedDocument then
-            GLEntry.SetRange("Entry No.", LedgerEntryNo);
         WriteLoadNosToGLEntries(GLEntry, OldLoadNo, LoadNo, MultiLoadNo, KeepMultiLoadNo);
-
-        GLEntry.SetRange("Entry No.");
         SetBalancingFilter(GLEntry, IsCustomer, SourceNo);
-        if SharedDocument then begin
-            GLEntry.SetFilter(Amount, '%1|%2', Amount, -Amount);
-            GLEntry.SetRange("Entry No.", FindOwnBalancingEntryNo(IsCustomer, LedgerEntryNo, SourceNo, DocumentNo, TransactionNo));
-        end;
+        WriteLoadNosToGLEntries(GLEntry, OldLoadNo, LoadNo, MultiLoadNo, KeepMultiLoadNo);
+    end;
+
+    // Payments that share a document: the payables or receivables row has the ledger entry's Entry No., the bank row is looked up.
+    local procedure WriteLoadNosToOwnGLEntries(LedgerEntryNo: Integer; Amount: Decimal; OldLoadNo: Code[20]; LoadNo: Code[20]; MultiLoadNo: Text; KeepMultiLoadNo: Boolean)
+    var
+        GLEntry: Record "G/L Entry";
+    begin
+        GLEntry.SetRange("Entry No.", LedgerEntryNo);
+        WriteLoadNosToGLEntries(GLEntry, OldLoadNo, LoadNo, MultiLoadNo, KeepMultiLoadNo);
+        GLEntry.SetRange("Entry No.", DocumentPayments.GetOwnBalancingEntryNo(LedgerEntryNo));
+        GLEntry.SetFilter(Amount, '%1|%2', Amount, -Amount);
         WriteLoadNosToGLEntries(GLEntry, OldLoadNo, LoadNo, MultiLoadNo, KeepMultiLoadNo);
     end;
 
@@ -620,68 +678,6 @@ codeunit 80200 "BA Subscribers"
         exit(VendorLedgerEntry.Get(GLEntryNo));
     end;
 
-    // A document with several payments has its receivables or payables rows first and then, in the same order, one bank row
-    // for each payment, or one bank row for all of them. Returns 0 when the payment has no bank row of its own.
-    local procedure FindOwnBalancingEntryNo(IsCustomer: Boolean; LedgerEntryNo: Integer; SourceNo: Code[20]; DocumentNo: Code[20]; TransactionNo: Integer): Integer
-    var
-        GLEntry: Record "G/L Entry";
-        VendorLedgerEntry: Record "Vendor Ledger Entry";
-        CustLedgerEntry: Record "Cust. Ledger Entry";
-        EntryCount, EarlierEntryCount : Integer;
-    begin
-        if IsCustomer then begin
-            CustLedgerEntry.SetCurrentKey("Transaction No.");
-            CustLedgerEntry.SetRange("Transaction No.", TransactionNo);
-            CustLedgerEntry.SetRange("Document No.", DocumentNo);
-            CustLedgerEntry.SetRange("Customer No.", SourceNo);
-            EntryCount := CustLedgerEntry.Count();
-            CustLedgerEntry.SetFilter("Entry No.", '<%1', LedgerEntryNo);
-            EarlierEntryCount := CustLedgerEntry.Count();
-        end else begin
-            VendorLedgerEntry.SetCurrentKey("Transaction No.");
-            VendorLedgerEntry.SetRange("Transaction No.", TransactionNo);
-            VendorLedgerEntry.SetRange("Document No.", DocumentNo);
-            VendorLedgerEntry.SetRange("Vendor No.", SourceNo);
-            EntryCount := VendorLedgerEntry.Count();
-            VendorLedgerEntry.SetFilter("Entry No.", '<%1', LedgerEntryNo);
-            EarlierEntryCount := VendorLedgerEntry.Count();
-        end;
-
-        GLEntry.SetCurrentKey("Transaction No.");
-        GLEntry.SetLoadFields("Entry No.");
-        GLEntry.SetRange("Transaction No.", TransactionNo);
-        GLEntry.SetRange("Document No.", DocumentNo);
-        SetBalancingFilter(GLEntry, IsCustomer, SourceNo);
-        if GLEntry.Count() <> EntryCount then
-            exit(0);
-        GLEntry.FindSet();
-        if EarlierEntryCount > 0 then
-            GLEntry.Next(EarlierEntryCount);
-        exit(GLEntry."Entry No.");
-    end;
-
-    local procedure DocumentHasOtherLedgerEntry(IsCustomer: Boolean; LedgerEntryNo: Integer; SourceNo: Code[20]; DocumentNo: Code[20]; TransactionNo: Integer): Boolean
-    var
-        VendorLedgerEntry: Record "Vendor Ledger Entry";
-        CustLedgerEntry: Record "Cust. Ledger Entry";
-    begin
-        if IsCustomer then begin
-            CustLedgerEntry.SetCurrentKey("Transaction No.");
-            CustLedgerEntry.SetRange("Transaction No.", TransactionNo);
-            CustLedgerEntry.SetRange("Document No.", DocumentNo);
-            CustLedgerEntry.SetRange("Customer No.", SourceNo);
-            CustLedgerEntry.SetFilter("Entry No.", '<>%1', LedgerEntryNo);
-            exit(not CustLedgerEntry.IsEmpty());
-        end;
-        VendorLedgerEntry.SetCurrentKey("Transaction No.");
-        VendorLedgerEntry.SetRange("Transaction No.", TransactionNo);
-        VendorLedgerEntry.SetRange("Document No.", DocumentNo);
-        VendorLedgerEntry.SetRange("Vendor No.", SourceNo);
-        VendorLedgerEntry.SetFilter("Entry No.", '<>%1', LedgerEntryNo);
-        exit(not VendorLedgerEntry.IsEmpty());
-    end;
-
-
     local procedure ClearSavedValues()
     begin
         SingleInstance.ClearVendorLedgerEntryNos();
@@ -691,6 +687,7 @@ codeunit 80200 "BA Subscribers"
         SingleInstance.ClearAppliesToDocNos();
         SingleInstance.ClearAppliedLoadNos();
         SingleInstance.ClearSeveralLoadsEntries();
+        Clear(DocumentPayments);
     end;
 
 
@@ -703,6 +700,7 @@ codeunit 80200 "BA Subscribers"
     local procedure VendEntryApplyPostedEntriesOnAfterPostUnapplyVendLedgEntry(var TempVendorLedgerEntry: Record "Vendor Ledger Entry" temporary)
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
+        EntryNos: List of [Integer];
         OldLoadNo: Code[20];
     begin
         if TempVendorLedgerEntry.FindSet() then
@@ -713,15 +711,17 @@ codeunit 80200 "BA Subscribers"
                     VendorLedgerEntry.Modify(false);
                     VendorLedgerEntry.CalcFields(Amount);
                     SetEntryGLLoadNos(false, VendorLedgerEntry."Entry No.", VendorLedgerEntry.Amount, VendorLedgerEntry."Vendor No.", VendorLedgerEntry."Document No.", VendorLedgerEntry."Transaction No.", OldLoadNo, '', '', true);
-                    UpdateVendorEntryFromApplications(VendorLedgerEntry."Entry No.");
+                    EntryNos.Add(VendorLedgerEntry."Entry No.");
                 end;
             until TempVendorLedgerEntry.Next() = 0;
+        UpdateVendorEntriesFromApplications(EntryNos);
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"CustEntry-Apply Posted Entries", OnAfterPostUnapplyCustLedgEntry, '', true, true)]
     local procedure CustEntryApplyPostedEntriesOnAfterPostUnapplyCustLedgEntry(var TempCustLedgerEntry: Record "Cust. Ledger Entry" temporary)
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
+        EntryNos: List of [Integer];
         OldLoadNo: Code[20];
     begin
         TempCustLedgerEntry.SetFilter("Document Type", '<>%1&<>%2', CustLedgerEntry."Document Type"::Invoice, CustLedgerEntry."Document Type"::"Credit Memo");
@@ -733,9 +733,10 @@ codeunit 80200 "BA Subscribers"
                     CustLedgerEntry.Modify(false);
                     CustLedgerEntry.CalcFields(Amount);
                     SetEntryGLLoadNos(true, CustLedgerEntry."Entry No.", CustLedgerEntry.Amount, CustLedgerEntry."Customer No.", CustLedgerEntry."Document No.", CustLedgerEntry."Transaction No.", OldLoadNo, '', '', true);
-                    UpdateCustomerEntryFromApplications(CustLedgerEntry."Entry No.");
+                    EntryNos.Add(CustLedgerEntry."Entry No.");
                 end;
             until TempCustLedgerEntry.Next() = 0;
+        UpdateCustomerEntriesFromApplications(EntryNos);
     end;
 
 
@@ -759,36 +760,49 @@ codeunit 80200 "BA Subscribers"
     var
         TempVendorLedgerEntry: Record "Vendor Ledger Entry" temporary;
         VendEntryApplyPostedEntries: Codeunit "VendEntry-Apply Posted Entries";
+        EntryNos: List of [Integer];
     begin
         if not LoadNoFieldsExist(false) then
             exit;
-        UpdateVendorEntryFromApplications(AppliedEntryNo);
+        EntryNos.Add(AppliedEntryNo);
         VendEntryApplyPostedEntries.GetAppliedVendLedgerEntries(TempVendorLedgerEntry, AppliedEntryNo);
         if TempVendorLedgerEntry.FindSet() then
             repeat
                 if TempVendorLedgerEntry."Entry No." <> AppliedEntryNo then
-                    UpdateVendorEntryFromApplications(TempVendorLedgerEntry."Entry No.");
+                    EntryNos.Add(TempVendorLedgerEntry."Entry No.");
             until TempVendorLedgerEntry.Next() = 0;
+        UpdateVendorEntriesFromApplications(EntryNos);
     end;
 
-    local procedure UpdateVendorEntryFromApplications(EntryNo: Integer)
+    // Payments and refunds applied to each other read each other's load, so all are read before the first is written.
+    local procedure UpdateVendorEntriesFromApplications(EntryNos: List of [Integer])
+    var
+        AppliedLoadNosOfEntry: List of [Code[20]];
+        NewLoadNos: Dictionary of [Integer, Code[20]];
+        NewMultiLoadNos: Dictionary of [Integer, Text];
+        LoadNo: Code[20];
+        SeveralLoads: Boolean;
+        EntryNo: Integer;
+    begin
+        foreach EntryNo in EntryNos do
+            if AppliedLoadNos.GetAppliedVendorLoadNos(EntryNo, AppliedLoadNosOfEntry, SeveralLoads) then begin
+                LoadNo := AppliedLoadNos.SingleLoadNo(AppliedLoadNosOfEntry, SeveralLoads);
+                NewLoadNos.Set(EntryNo, LoadNo);
+                if LoadNo = '' then
+                    NewMultiLoadNos.Set(EntryNo, LoadNoMgt.JoinLoadNos(AppliedLoadNosOfEntry))
+                else
+                    NewMultiLoadNos.Set(EntryNo, '');
+            end;
+        foreach EntryNo in NewLoadNos.Keys() do
+            SetVendorEntryLoadNo(EntryNo, NewLoadNos.Get(EntryNo), NewMultiLoadNos.Get(EntryNo));
+    end;
+
+    local procedure SetVendorEntryLoadNo(EntryNo: Integer; LoadNo: Code[20]; MultiLoadNo: Text)
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
-        LoadNos: List of [Code[20]];
-        LoadNo, OldLoadNo : Code[20];
-        MultiLoadNo: Text;
-        SeveralLoads: Boolean;
+        OldLoadNo: Code[20];
     begin
-        if not VendorLedgerEntry.Get(EntryNo) then
-            exit;
-        if VendorLedgerEntry."Document Type" in [VendorLedgerEntry."Document Type"::Invoice, VendorLedgerEntry."Document Type"::"Credit Memo"] then
-            exit;
-        AppliedLoadNos.GetAppliedVendorLoadNos(EntryNo, LoadNos, SeveralLoads);
-        if (LoadNos.Count() = 0) and not SeveralLoads then
-            exit;
-        LoadNo := AppliedLoadNos.SingleLoadNo(LoadNos, SeveralLoads);
-        if LoadNo = '' then
-            MultiLoadNo := LoadNoMgt.JoinLoadNos(LoadNos);
+        VendorLedgerEntry.Get(EntryNo);
         OldLoadNo := PopulateEntryLoadNos.GetVendorLedgerEntryLoadNoValue(VendorLedgerEntry);
         if OldLoadNo <> LoadNo then begin
             PopulateEntryLoadNos.SetVendorLedgerEntryLoadNoValue(VendorLedgerEntry, LoadNo);
@@ -803,36 +817,49 @@ codeunit 80200 "BA Subscribers"
     var
         TempCustLedgerEntry: Record "Cust. Ledger Entry" temporary;
         CustEntryApplyPostedEntries: Codeunit "CustEntry-Apply Posted Entries";
+        EntryNos: List of [Integer];
     begin
         if not LoadNoFieldsExist(true) then
             exit;
-        UpdateCustomerEntryFromApplications(AppliedEntryNo);
+        EntryNos.Add(AppliedEntryNo);
         CustEntryApplyPostedEntries.GetAppliedCustLedgerEntries(TempCustLedgerEntry, AppliedEntryNo);
         if TempCustLedgerEntry.FindSet() then
             repeat
                 if TempCustLedgerEntry."Entry No." <> AppliedEntryNo then
-                    UpdateCustomerEntryFromApplications(TempCustLedgerEntry."Entry No.");
+                    EntryNos.Add(TempCustLedgerEntry."Entry No.");
             until TempCustLedgerEntry.Next() = 0;
+        UpdateCustomerEntriesFromApplications(EntryNos);
     end;
 
-    local procedure UpdateCustomerEntryFromApplications(EntryNo: Integer)
+    // Payments and refunds applied to each other read each other's load, so all are read before the first is written.
+    local procedure UpdateCustomerEntriesFromApplications(EntryNos: List of [Integer])
+    var
+        AppliedLoadNosOfEntry: List of [Code[20]];
+        NewLoadNos: Dictionary of [Integer, Code[20]];
+        NewMultiLoadNos: Dictionary of [Integer, Text];
+        LoadNo: Code[20];
+        SeveralLoads: Boolean;
+        EntryNo: Integer;
+    begin
+        foreach EntryNo in EntryNos do
+            if AppliedLoadNos.GetAppliedCustLoadNos(EntryNo, AppliedLoadNosOfEntry, SeveralLoads) then begin
+                LoadNo := AppliedLoadNos.SingleLoadNo(AppliedLoadNosOfEntry, SeveralLoads);
+                NewLoadNos.Set(EntryNo, LoadNo);
+                if LoadNo = '' then
+                    NewMultiLoadNos.Set(EntryNo, LoadNoMgt.JoinLoadNos(AppliedLoadNosOfEntry))
+                else
+                    NewMultiLoadNos.Set(EntryNo, '');
+            end;
+        foreach EntryNo in NewLoadNos.Keys() do
+            SetCustomerEntryLoadNo(EntryNo, NewLoadNos.Get(EntryNo), NewMultiLoadNos.Get(EntryNo));
+    end;
+
+    local procedure SetCustomerEntryLoadNo(EntryNo: Integer; LoadNo: Code[20]; MultiLoadNo: Text)
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
-        LoadNos: List of [Code[20]];
-        LoadNo, OldLoadNo : Code[20];
-        MultiLoadNo: Text;
-        SeveralLoads: Boolean;
+        OldLoadNo: Code[20];
     begin
-        if not CustLedgerEntry.Get(EntryNo) then
-            exit;
-        if CustLedgerEntry."Document Type" in [CustLedgerEntry."Document Type"::Invoice, CustLedgerEntry."Document Type"::"Credit Memo"] then
-            exit;
-        AppliedLoadNos.GetAppliedCustLoadNos(EntryNo, LoadNos, SeveralLoads);
-        if (LoadNos.Count() = 0) and not SeveralLoads then
-            exit;
-        LoadNo := AppliedLoadNos.SingleLoadNo(LoadNos, SeveralLoads);
-        if LoadNo = '' then
-            MultiLoadNo := LoadNoMgt.JoinLoadNos(LoadNos);
+        CustLedgerEntry.Get(EntryNo);
         OldLoadNo := PopulateEntryLoadNos.GetCustLedgerEntryLoadNoValue(CustLedgerEntry);
         if OldLoadNo <> LoadNo then begin
             PopulateEntryLoadNos.SetCustLedgerEntryLoadNoValue(CustLedgerEntry, LoadNo);
@@ -892,4 +919,5 @@ codeunit 80200 "BA Subscribers"
         PopulateEntryLoadNos: Codeunit "BA Populate Entry Load Nos.";
         LoadNoMgt: Codeunit "BA Load No. Mgt.";
         AppliedLoadNos: Codeunit "BA Applied Load Nos.";
+        DocumentPayments: Codeunit "BA Document Payments";
 }

@@ -34,15 +34,39 @@ codeunit 80210 "BA Applied Load Nos."
             LoadNos.Add(LoadNo);
     end;
 
-    procedure GetAppliedVendorLoadNos(EntryNo: Integer; var LoadNos: List of [Code[20]]; var SeveralLoads: Boolean)
+    // False when the entry is an invoice or credit memo, or when nothing it is applied to names a load.
+    procedure GetAppliedVendorLoadNos(EntryNo: Integer; var LoadNos: List of [Code[20]]; var SeveralLoads: Boolean): Boolean
     var
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
         TempVendorLedgerEntry: Record "Vendor Ledger Entry" temporary;
         VendEntryApplyPostedEntries: Codeunit "VendEntry-Apply Posted Entries";
+        DocumentNamesLoad: Boolean;
     begin
+        Clear(LoadNos);
+        SeveralLoads := false;
+        if not VendorLedgerEntry.Get(EntryNo) then
+            exit(false);
+        if VendorLedgerEntry."Document Type" in [VendorLedgerEntry."Document Type"::Invoice, VendorLedgerEntry."Document Type"::"Credit Memo"] then
+            exit(false);
         VendEntryApplyPostedEntries.GetAppliedVendLedgerEntries(TempVendorLedgerEntry, EntryNo);
+        TempVendorLedgerEntry.SetFilter("Document Type", '%1|%2', TempVendorLedgerEntry."Document Type"::Invoice, TempVendorLedgerEntry."Document Type"::"Credit Memo");
+        AddVendorEntryLoadNos(TempVendorLedgerEntry, EntryNo, LoadNos, SeveralLoads);
+        DocumentNamesLoad := SeveralLoads or (LoadNos.Count() > 0);
+        TempVendorLedgerEntry.SetFilter("Document Type", '<>%1&<>%2', TempVendorLedgerEntry."Document Type"::Invoice, TempVendorLedgerEntry."Document Type"::"Credit Memo");
+        AddVendorEntryLoadNos(TempVendorLedgerEntry, EntryNo, LoadNos, SeveralLoads);
+        if not SeveralLoads and (LoadNos.Count() = 0) then
+            exit(false);
+        // Applied only to payments or refunds: the entry's own load is as good as theirs.
+        if not DocumentNamesLoad then
+            AddVendorEntryLoadNo(VendorLedgerEntry, LoadNos, SeveralLoads);
+        exit(true);
+    end;
+
+    local procedure AddVendorEntryLoadNos(var TempVendorLedgerEntry: Record "Vendor Ledger Entry" temporary; ExcludedEntryNo: Integer; var LoadNos: List of [Code[20]]; var SeveralLoads: Boolean)
+    begin
         if TempVendorLedgerEntry.FindSet() then
             repeat
-                if TempVendorLedgerEntry."Entry No." <> EntryNo then
+                if TempVendorLedgerEntry."Entry No." <> ExcludedEntryNo then
                     AddVendorEntryLoadNo(TempVendorLedgerEntry, LoadNos, SeveralLoads);
             until TempVendorLedgerEntry.Next() = 0;
     end;
@@ -87,15 +111,39 @@ codeunit 80210 "BA Applied Load Nos."
             LoadNos.Add(LoadNo);
     end;
 
-    procedure GetAppliedCustLoadNos(EntryNo: Integer; var LoadNos: List of [Code[20]]; var SeveralLoads: Boolean)
+    // False when the entry is an invoice or credit memo, or when nothing it is applied to names a load.
+    procedure GetAppliedCustLoadNos(EntryNo: Integer; var LoadNos: List of [Code[20]]; var SeveralLoads: Boolean): Boolean
     var
+        CustLedgerEntry: Record "Cust. Ledger Entry";
         TempCustLedgerEntry: Record "Cust. Ledger Entry" temporary;
         CustEntryApplyPostedEntries: Codeunit "CustEntry-Apply Posted Entries";
+        DocumentNamesLoad: Boolean;
     begin
+        Clear(LoadNos);
+        SeveralLoads := false;
+        if not CustLedgerEntry.Get(EntryNo) then
+            exit(false);
+        if CustLedgerEntry."Document Type" in [CustLedgerEntry."Document Type"::Invoice, CustLedgerEntry."Document Type"::"Credit Memo"] then
+            exit(false);
         CustEntryApplyPostedEntries.GetAppliedCustLedgerEntries(TempCustLedgerEntry, EntryNo);
+        TempCustLedgerEntry.SetFilter("Document Type", '%1|%2', TempCustLedgerEntry."Document Type"::Invoice, TempCustLedgerEntry."Document Type"::"Credit Memo");
+        AddCustEntryLoadNos(TempCustLedgerEntry, EntryNo, LoadNos, SeveralLoads);
+        DocumentNamesLoad := SeveralLoads or (LoadNos.Count() > 0);
+        TempCustLedgerEntry.SetFilter("Document Type", '<>%1&<>%2', TempCustLedgerEntry."Document Type"::Invoice, TempCustLedgerEntry."Document Type"::"Credit Memo");
+        AddCustEntryLoadNos(TempCustLedgerEntry, EntryNo, LoadNos, SeveralLoads);
+        if not SeveralLoads and (LoadNos.Count() = 0) then
+            exit(false);
+        // Applied only to payments or refunds: the entry's own load is as good as theirs.
+        if not DocumentNamesLoad then
+            AddCustEntryLoadNo(CustLedgerEntry, LoadNos, SeveralLoads);
+        exit(true);
+    end;
+
+    local procedure AddCustEntryLoadNos(var TempCustLedgerEntry: Record "Cust. Ledger Entry" temporary; ExcludedEntryNo: Integer; var LoadNos: List of [Code[20]]; var SeveralLoads: Boolean)
+    begin
         if TempCustLedgerEntry.FindSet() then
             repeat
-                if TempCustLedgerEntry."Entry No." <> EntryNo then
+                if TempCustLedgerEntry."Entry No." <> ExcludedEntryNo then
                     AddCustEntryLoadNo(TempCustLedgerEntry, LoadNos, SeveralLoads);
             until TempCustLedgerEntry.Next() = 0;
     end;

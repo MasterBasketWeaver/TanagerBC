@@ -6,7 +6,11 @@ codeunit 80206 "BA Load No. Mgt."
         tabledata "Sales Invoice Header" = rm,
         tabledata "Sales Cr.Memo Header" = rm,
         tabledata "Purch. Inv. Header" = rm,
-        tabledata "Purch. Cr. Memo Hdr." = rm;
+        tabledata "Purch. Cr. Memo Hdr." = rm,
+        tabledata "Sales Invoice Line" = r,
+        tabledata "Sales Cr.Memo Line" = r,
+        tabledata "Purch. Inv. Line" = r,
+        tabledata "Purch. Cr. Memo Line" = r;
 
     var
         PopulateEntryLoadNos: Codeunit "BA Populate Entry Load Nos.";

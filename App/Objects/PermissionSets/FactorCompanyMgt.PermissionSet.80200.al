@@ -13,6 +13,7 @@ permissionset 80200 "BA Factor Comp. Mgt."
         codeunit "BA Repair Transaction Nos." = X,
         codeunit "BA Load No. Mgt." = X,
         codeunit "BA Applied Load Nos." = X,
+        codeunit "BA Document Payments" = X,
         codeunit "BA Load No. Corrections" = X,
         table "BA Load No. Correction" = X,
         tabledata "BA Load No. Correction" = RIMD,
