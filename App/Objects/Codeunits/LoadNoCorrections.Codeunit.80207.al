@@ -10,7 +10,7 @@ codeunit 80207 "BA Load No. Corrections"
         LoadNoMgt: Codeunit "BA Load No. Mgt.";
         ResultLines: TextBuilder;
         DocumentNo, ExpectedLoadNo, NewLoadNo : Code[20];
-        DryRun: Boolean;
+        ClearLoadNo, DryRun : Boolean;
         UpdatedCount, UnchangedCount, SkippedCount : Integer;
         UpdatedTxt: Label '%1 %2: %3 -> %4 updated', Locked = true;
         WouldUpdateTxt: Label '%1 %2: %3 -> %4 (dry run)', Locked = true;
@@ -28,7 +28,11 @@ codeunit 80207 "BA Load No. Corrections"
     begin
         LoadNoCorrection.TestField("Ledger Entry No.");
         LoadNoCorrection.TestField("Document No.");
-        LoadNoCorrection.TestField("New Load No.");
+        ClearLoadNo := LoadNoCorrection."Clear Load No.";
+        if ClearLoadNo then
+            CheckClearRequest(LoadNoCorrection)
+        else
+            LoadNoCorrection.TestField("New Load No.");
         DocumentNo := LoadNoCorrection."Document No.";
         ExpectedLoadNo := LoadNoCorrection."Expected Load No.";
         NewLoadNo := LoadNoCorrection."New Load No.";
@@ -53,6 +57,14 @@ codeunit 80207 "BA Load No. Corrections"
         LoadNoCorrection."Unchanged Count" := UnchangedCount;
         LoadNoCorrection."Skipped Count" := SkippedCount;
         LoadNoCorrection.SetResult(ResultLines.ToText());
+    end;
+
+    // Clearing has its own switch so that a forgotten New Load No. still fails.
+    local procedure CheckClearRequest(LoadNoCorrection: Record "BA Load No. Correction")
+    begin
+        LoadNoCorrection.TestField(Ledger, LoadNoCorrection.Ledger::GLEntry);
+        LoadNoCorrection.TestField("New Load No.", '');
+        LoadNoCorrection.TestField("Expected Load No.");
     end;
 
     local procedure CorrectCustLedgerEntry(EntryNo: Integer)
@@ -166,9 +178,11 @@ codeunit 80207 "BA Load No. Corrections"
     end;
 
     // G/L entries and headers can hold a different wrong value than the ledger entry: blank, the document's own
-    // number, or the new load with a suffix.
+    // number, or the new load with a suffix. Clearing replaces only the stated value.
     local procedure IsExpected(CurrentLoadNo: Code[20]): Boolean
     begin
+        if ClearLoadNo then
+            exit(CurrentLoadNo = ExpectedLoadNo);
         if CurrentLoadNo in ['', ExpectedLoadNo, DocumentNo] then
             exit(true);
         exit(LoadNoMgt.StripLoadNoSuffix(CurrentLoadNo) = NewLoadNo);

@@ -52,6 +52,10 @@ table 80201 "BA Load No. Correction"
         {
             Caption = 'New Load No.';
         }
+        field(14; "Clear Load No."; Boolean)
+        {
+            Caption = 'Clear Load No.';
+        }
     }
 
     keys

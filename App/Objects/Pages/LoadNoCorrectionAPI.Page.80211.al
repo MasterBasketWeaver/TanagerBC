@@ -26,6 +26,7 @@ page 80211 "BA Load No. Correction API"
                 field(documentNo; Rec."Document No.") { }
                 field(expectedLoadNo; Rec."Expected Load No.") { }
                 field(newLoadNo; Rec."New Load No.") { }
+                field(clearLoadNo; Rec."Clear Load No.") { }
                 field(dryRun; Rec."Dry Run") { }
                 field(updatedCount; Rec."Updated Count") { Editable = false; }
                 field(unchangedCount; Rec."Unchanged Count") { Editable = false; }
