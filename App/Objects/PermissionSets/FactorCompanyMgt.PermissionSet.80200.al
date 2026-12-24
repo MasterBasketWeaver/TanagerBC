@@ -28,5 +28,9 @@ permissionset 80200 "BA Factor Comp. Mgt."
         codeunit "BA Rebuild Multi-Load Nos." = X,
         table "BA Payment Load No. Fill" = X,
         tabledata "BA Payment Load No. Fill" = RIMD,
-        page "BA Payment Load No. Fill API" = X;
+        page "BA Payment Load No. Fill API" = X,
+        codeunit "BA Approved Load No. Fixes" = X,
+        table "BA Load No. Fix Log" = X,
+        tabledata "BA Load No. Fix Log" = R,
+        page "BA Load No. Fix Log API" = X;
 }
