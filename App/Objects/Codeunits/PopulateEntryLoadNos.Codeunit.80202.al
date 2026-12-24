@@ -890,8 +890,12 @@ codeunit 80202 "BA Populate Entry Load Nos."
     // Fills a blank Load No. only. An invoice or credit memo entry takes a load only from its own document
     // (e.g. its reversal), never from another document it was applied to.
     procedure FillBlankCustLedgerEntryLoadNo(var CustLedgerEntry: Record "Cust. Ledger Entry"; LoadNo: Code[20]; SourceDocumentNo: Code[20]): Boolean
+    var
+        LoadNoMgt: Codeunit "BA Load No. Mgt.";
     begin
         if LoadNo = '' then
+            exit(false);
+        if LoadNoMgt.IsStampedDocumentNo(LoadNo, SourceDocumentNo, '') then
             exit(false);
         if GetCustLedgerEntryLoadNoValue(CustLedgerEntry) <> '' then
             exit(false);
@@ -904,8 +908,12 @@ codeunit 80202 "BA Populate Entry Load Nos."
     end;
 
     procedure FillBlankVendorLedgerEntryLoadNo(var VendorLedgerEntry: Record "Vendor Ledger Entry"; LoadNo: Code[20]; SourceDocumentNo: Code[20]): Boolean
+    var
+        LoadNoMgt: Codeunit "BA Load No. Mgt.";
     begin
         if LoadNo = '' then
+            exit(false);
+        if LoadNoMgt.IsStampedDocumentNo(LoadNo, SourceDocumentNo, '') then
             exit(false);
         if GetVendorLedgerEntryLoadNoValue(VendorLedgerEntry) <> '' then
             exit(false);

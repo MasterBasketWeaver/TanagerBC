@@ -22,9 +22,17 @@ codeunit 80206 "BA Load No. Mgt."
 
     procedure ResolveSalesInvoiceLoadNo(SalesInvoiceHeader: Record "Sales Invoice Header"): Code[20]
     var
+        SeveralLoads: Boolean;
+    begin
+        exit(ResolveSalesInvoiceLoadNo(SalesInvoiceHeader, SeveralLoads));
+    end;
+
+    procedure ResolveSalesInvoiceLoadNo(SalesInvoiceHeader: Record "Sales Invoice Header"; var SeveralLoads: Boolean): Code[20]
+    var
         SalesInvoiceLine: Record "Sales Invoice Line";
         LineTexts: List of [Text];
     begin
+        SeveralLoads := false;
         if not IsDocumentNo(SalesInvoiceHeader."Pre-Assigned No.", SalesInvoiceHeader."No.", SalesInvoiceHeader."Pre-Assigned No. Series") then
             exit(StripLoadNoSuffix(SalesInvoiceHeader."Pre-Assigned No."));
         SalesInvoiceLine.SetRange("Document No.", SalesInvoiceHeader."No.");
@@ -34,15 +42,23 @@ codeunit 80206 "BA Load No. Mgt."
                 LineTexts.Add(SalesInvoiceLine.Description);
                 LineTexts.Add(SalesInvoiceLine."Description 2");
             until SalesInvoiceLine.Next() = 0;
-        exit(ResolveFromTexts(SalesInvoiceHeader."Pre-Assigned No.", SalesInvoiceHeader."No.", LineTexts, FindSalesExternalLoadNo(SalesInvoiceHeader."External Document No.")));
+        exit(ResolveFromTexts(SalesInvoiceHeader."Pre-Assigned No.", LineTexts, FindSalesExternalLoadNo(SalesInvoiceHeader."External Document No."), SeveralLoads));
     end;
 
     procedure ResolveSalesCrMemoLoadNo(SalesCrMemoHeader: Record "Sales Cr.Memo Header"): Code[20]
+    var
+        SeveralLoads: Boolean;
+    begin
+        exit(ResolveSalesCrMemoLoadNo(SalesCrMemoHeader, SeveralLoads));
+    end;
+
+    procedure ResolveSalesCrMemoLoadNo(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var SeveralLoads: Boolean): Code[20]
     var
         SalesCrMemoLine: Record "Sales Cr.Memo Line";
         LineTexts: List of [Text];
         Candidate: Code[20];
     begin
+        SeveralLoads := false;
         Candidate := GetSalesCrMemoHeaderLoadNo(SalesCrMemoHeader);
         if Candidate = '' then
             Candidate := SalesCrMemoHeader."Pre-Assigned No.";
@@ -55,14 +71,22 @@ codeunit 80206 "BA Load No. Mgt."
                 LineTexts.Add(SalesCrMemoLine.Description);
                 LineTexts.Add(SalesCrMemoLine."Description 2");
             until SalesCrMemoLine.Next() = 0;
-        exit(ResolveFromTexts(Candidate, SalesCrMemoHeader."No.", LineTexts, FindSalesExternalLoadNo(SalesCrMemoHeader."External Document No.")));
+        exit(ResolveFromTexts(Candidate, LineTexts, FindSalesExternalLoadNo(SalesCrMemoHeader."External Document No."), SeveralLoads));
     end;
 
     procedure ResolvePurchInvoiceLoadNo(PurchInvHeader: Record "Purch. Inv. Header"): Code[20]
     var
+        SeveralLoads: Boolean;
+    begin
+        exit(ResolvePurchInvoiceLoadNo(PurchInvHeader, SeveralLoads));
+    end;
+
+    procedure ResolvePurchInvoiceLoadNo(PurchInvHeader: Record "Purch. Inv. Header"; var SeveralLoads: Boolean): Code[20]
+    var
         PurchInvLine: Record "Purch. Inv. Line";
         LineTexts: List of [Text];
     begin
+        SeveralLoads := false;
         if not IsDocumentNo(PurchInvHeader."Pre-Assigned No.", PurchInvHeader."No.", PurchInvHeader."Pre-Assigned No. Series") then
             exit(StripLoadNoSuffix(PurchInvHeader."Pre-Assigned No."));
         PurchInvLine.SetRange("Document No.", PurchInvHeader."No.");
@@ -72,15 +96,23 @@ codeunit 80206 "BA Load No. Mgt."
                 LineTexts.Add(PurchInvLine.Description);
                 LineTexts.Add(PurchInvLine."Description 2");
             until PurchInvLine.Next() = 0;
-        exit(ResolveFromTexts(PurchInvHeader."Pre-Assigned No.", PurchInvHeader."No.", LineTexts, FindPurchInvoiceExternalLoadNo(PurchInvHeader."Vendor Invoice No.")));
+        exit(ResolveFromTexts(PurchInvHeader."Pre-Assigned No.", LineTexts, FindPurchInvoiceExternalLoadNo(PurchInvHeader."Vendor Invoice No."), SeveralLoads));
     end;
 
     procedure ResolvePurchCrMemoLoadNo(PurchCrMemoHdr: Record "Purch. Cr. Memo Hdr."): Code[20]
+    var
+        SeveralLoads: Boolean;
+    begin
+        exit(ResolvePurchCrMemoLoadNo(PurchCrMemoHdr, SeveralLoads));
+    end;
+
+    procedure ResolvePurchCrMemoLoadNo(PurchCrMemoHdr: Record "Purch. Cr. Memo Hdr."; var SeveralLoads: Boolean): Code[20]
     var
         PurchCrMemoLine: Record "Purch. Cr. Memo Line";
         LineTexts: List of [Text];
         Candidate: Code[20];
     begin
+        SeveralLoads := false;
         Candidate := GetPurchCrMemoHeaderLoadNo(PurchCrMemoHdr);
         if Candidate = '' then
             Candidate := PurchCrMemoHdr."Pre-Assigned No.";
@@ -93,7 +125,7 @@ codeunit 80206 "BA Load No. Mgt."
                 LineTexts.Add(PurchCrMemoLine.Description);
                 LineTexts.Add(PurchCrMemoLine."Description 2");
             until PurchCrMemoLine.Next() = 0;
-        exit(ResolveFromTexts(Candidate, PurchCrMemoHdr."No.", LineTexts, FindPurchCrMemoExternalLoadNo(PurchCrMemoHdr."Vendor Cr. Memo No.")));
+        exit(ResolveFromTexts(Candidate, LineTexts, FindPurchCrMemoExternalLoadNo(PurchCrMemoHdr."Vendor Cr. Memo No."), SeveralLoads));
     end;
 
 
@@ -113,6 +145,13 @@ codeunit 80206 "BA Load No. Mgt."
         if Prefix = LeadingNonDigits(DocumentNo) then
             exit(true);
         exit((NoSeriesCode <> '') and (Prefix = NoSeriesPrefix(NoSeriesCode)));
+    end;
+
+    procedure IsStampedDocumentNo(Value: Code[20]; DocumentNo: Code[20]; PreAssignedNo: Code[20]): Boolean
+    begin
+        if (Value = '') or IsLoadNo(Value, '') then
+            exit(false);
+        exit((Value = PreAssignedNo) or IsDocumentNo(Value, DocumentNo, ''));
     end;
 
     procedure JoinLoadNos(var LoadNos: List of [Code[20]]): Text
@@ -160,20 +199,19 @@ codeunit 80206 "BA Load No. Mgt."
         exit(IsLoadShaped(StripLoadNoSuffix(Value)));
     end;
 
-    local procedure ResolveFromTexts(Candidate: Code[20]; DocumentNo: Code[20]; var LineTexts: List of [Text]; ExternalLoadNo: Code[20]): Code[20]
+    local procedure ResolveFromTexts(Candidate: Code[20]; var LineTexts: List of [Text]; ExternalLoadNo: Code[20]; var SeveralLoads: Boolean): Code[20]
     var
         LoadNo: Code[20];
-        SeveralLoads: Boolean;
     begin
         LoadNo := FindLineLoadNo(LineTexts, SeveralLoads);
         if LoadNo <> '' then
             exit(LoadNo);
         if (ExternalLoadNo <> '') and not SeveralLoads then
             exit(ExternalLoadNo);
-        // Nothing better found: keep the old value (as before this rule existed), but never the document's own No.
-        if Candidate = DocumentNo then
-            exit('');
-        exit(Candidate);
+        // An AL-<load> invoice can be numbered with its own load.
+        if IsLoadNo(Candidate, '') then
+            exit(Candidate);
+        exit('');
     end;
 
     // Settlement vouchers list many loads, so a load counts only when every line that names one names the same.
@@ -456,7 +494,7 @@ codeunit 80206 "BA Load No. Mgt."
 
     // Posting copies the unposted header's Load No. (Nalashaa fills it from the invoice's Pre-Assigned No., often a
     // draft INV number or <load>-N / <load>-WO). Only a blank, document-number or suffixed value is replaced, and
-    // never by a document number.
+    // never by a document number. Without a single load a document number is blanked.
     // The caller's record is refreshed because Sales-Post modifies it again in FinalizePosting.
     procedure UpdatePostedSalesCrMemoLoadNo(var SalesCrMemoHeader: Record "Sales Cr.Memo Header"; LoadNo: Code[20])
     var
@@ -484,9 +522,13 @@ codeunit 80206 "BA Load No. Mgt."
     begin
         if not RecRef.FieldExist(LoadNoFieldNo) then
             exit(false);
-        if IsDocumentNo(LoadNo, DocumentNo, NoSeriesCode) then
-            exit(false);
         CurrentLoadNo := RecRef.Field(LoadNoFieldNo).Value();
+        if LoadNo = '' then begin
+            if (CurrentLoadNo = '') or IsLoadNo(CurrentLoadNo, '') or not IsDocumentNo(CurrentLoadNo, DocumentNo, NoSeriesCode) then
+                exit(false);
+        end else
+            if IsDocumentNo(LoadNo, DocumentNo, NoSeriesCode) then
+                exit(false);
         if CurrentLoadNo = LoadNo then
             exit(false);
         if not IsDocumentNo(CurrentLoadNo, DocumentNo, NoSeriesCode) then

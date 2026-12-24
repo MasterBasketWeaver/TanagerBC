@@ -147,6 +147,43 @@ codeunit 80201 "BA Single Instance"
     end;
 
 
+    procedure SetAppliedLoadNos(NewLoadNos: List of [Code[20]]; NewSeveralLoads: Boolean)
+    begin
+        AppliedLoadNos := NewLoadNos;
+        AppliedSeveralLoads := NewSeveralLoads;
+    end;
+
+    procedure GetAppliedLoadNos(var CurrentLoadNos: List of [Code[20]]; var CurrentSeveralLoads: Boolean)
+    begin
+        Clear(CurrentLoadNos);
+        CurrentLoadNos.AddRange(AppliedLoadNos);
+        CurrentSeveralLoads := AppliedSeveralLoads;
+    end;
+
+    procedure ClearAppliedLoadNos()
+    begin
+        Clear(AppliedLoadNos);
+        Clear(AppliedSeveralLoads);
+    end;
+
+
+    // Customer and vendor entries share one number range (G/L Entry No.), so one list serves both.
+    procedure SetSeveralLoadsEntry(EntryNo: Integer; LoadNos: List of [Code[20]])
+    begin
+        SeveralLoadsEntries.Set(EntryNo, LoadNos);
+    end;
+
+    procedure GetSeveralLoadsEntry(EntryNo: Integer; var LoadNos: List of [Code[20]]): Boolean
+    begin
+        exit(SeveralLoadsEntries.Get(EntryNo, LoadNos));
+    end;
+
+    procedure ClearSeveralLoadsEntries()
+    begin
+        Clear(SeveralLoadsEntries);
+    end;
+
+
     procedure SetFilterACHReport(NewValue: Boolean)
     begin
         FilterACHReport := NewValue;
@@ -161,7 +198,9 @@ codeunit 80201 "BA Single Instance"
 
 
     var
-        AppliesToDocNos: Dictionary of [Integer, List of [Code[20]]];
+        AppliesToDocNos, SeveralLoadsEntries : Dictionary of [Integer, List of [Code[20]]];
+        AppliedLoadNos: List of [Code[20]];
+        AppliedSeveralLoads: Boolean;
         RecordIDs: List of [RecordID];
 
         VLENos, CLENos, MultiLoadVLE, MultiLoadCLE : List of [Integer];
