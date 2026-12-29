@@ -56,6 +56,10 @@ table 80201 "BA Load No. Correction"
         {
             Caption = 'Clear Load No.';
         }
+        field(15; "New Reason Code"; Code[10])
+        {
+            Caption = 'New Reason Code';
+        }
     }
 
     keys
