@@ -10,6 +10,7 @@ codeunit 80204 "BA Upgrade"
         Install.InstallData();
         FixApprovedLoadNos();
         FixLoadNoList3();
+        FixLoadNoList4();
     end;
 
     local procedure FixApprovedLoadNos()
@@ -39,7 +40,22 @@ codeunit 80204 "BA Upgrade"
         UpgradeTag.SetUpgradeTag(LoadNoList3FixesTagTok);
     end;
 
+    local procedure FixLoadNoList4()
+    var
+        ApprovedLoadNoFixes: Codeunit "BA Approved Load No. Fixes";
+        LoadNoList4Fixes: Codeunit "BA Load No. List 4 Fixes";
+        UpgradeTag: Codeunit "Upgrade Tag";
+    begin
+        if not ApprovedLoadNoFixes.IsApprovedCompany() then
+            exit;
+        if UpgradeTag.HasUpgradeTag(LoadNoList4FixesTagTok) then
+            exit;
+        LoadNoList4Fixes.CorrectEntries();
+        UpgradeTag.SetUpgradeTag(LoadNoList4FixesTagTok);
+    end;
+
     var
         ApprovedLoadNoFixesTagTok: Label 'BA-ApprovedLoadNoFixes-20261224', Locked = true;
         LoadNoList3FixesTagTok: Label 'BA-LoadNoList3Listed-20261229', Locked = true;
+        LoadNoList4FixesTagTok: Label 'BA-LoadNoList4Fixes-20261229', Locked = true;
 }

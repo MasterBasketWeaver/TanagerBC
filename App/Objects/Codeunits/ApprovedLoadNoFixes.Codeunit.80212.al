@@ -192,6 +192,38 @@ codeunit 80212 "BA Approved Load No. Fixes"
             PopulateEntryLoadNos.GeneralLedgerEntryLoadNoFieldNo(), EntryNo, DocumentNo, ExpectedLoadNo, NewLoadNo);
     end;
 
+    // Fills a blank Reason Code only; an existing one is logged and left.
+    procedure FillGLEntryReasonCode(EntryNo: Integer; DocumentNo: Code[20]; NewReasonCode: Code[10])
+    var
+        GLEntry: Record "G/L Entry";
+        LoadNoFixLog: Record "BA Load No. Fix Log";
+    begin
+        InitLog(LoadNoFixLog, Database::"G/L Entry", EntryNo, DocumentNo, '', '');
+        LoadNoFixLog."New Reason Code" := NewReasonCode;
+        GLEntry.ReadIsolation := IsolationLevel::UpdLock;
+        if not GLEntry.Get(EntryNo) then begin
+            LoadNoFixLog.Result := LoadNoFixLog.Result::"Skipped: Not Found";
+            LoadNoFixLog.Insert(false);
+            exit;
+        end;
+        LoadNoFixLog."Reason Code Before" := GLEntry."Reason Code";
+        case true of
+            GLEntry."Document No." <> DocumentNo:
+                LoadNoFixLog.Result := LoadNoFixLog.Result::"Skipped: Other Document";
+            GLEntry."Reason Code" = NewReasonCode:
+                LoadNoFixLog.Result := LoadNoFixLog.Result::"Already Right";
+            GLEntry."Reason Code" <> '':
+                LoadNoFixLog.Result := LoadNoFixLog.Result::"Skipped: Other Reason Code";
+            else begin
+                GLEntry."Reason Code" := NewReasonCode;
+                GLEntry.Modify(false);
+                LoadNoFixLog.Result := LoadNoFixLog.Result::Changed;
+            end;
+        end;
+        LoadNoFixLog."Reason Code After" := GLEntry."Reason Code";
+        LoadNoFixLog.Insert(false);
+    end;
+
     local procedure CorrectEntry(TableNo: Integer; EntryNoFieldNo: Integer; DocumentNoFieldNo: Integer; LoadNoFieldNo: Integer; EntryNo: Integer; DocumentNo: Code[20]; ExpectedLoadNo: Code[20]; NewLoadNo: Code[20])
     var
         LoadNoFixLog: Record "BA Load No. Fix Log";

@@ -30,6 +30,9 @@ page 80213 "BA Load No. Fix Log API"
                 field(newLoadNo; Rec."New Load No.") { }
                 field(loadNoBefore; Rec."Load No. Before") { }
                 field(loadNoAfter; Rec."Load No. After") { }
+                field(newReasonCode; Rec."New Reason Code") { }
+                field(reasonCodeBefore; Rec."Reason Code Before") { }
+                field(reasonCodeAfter; Rec."Reason Code After") { }
                 field(result; Rec.Result) { }
                 field(systemCreatedAt; Rec.SystemCreatedAt) { }
             }

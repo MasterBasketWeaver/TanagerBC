@@ -1,6 +1,7 @@
 table 80203 "BA Load No. Fix Log"
 {
-    // One row per record that "BA Approved Load No. Fixes" looked at, kept so the values can be checked or put back.
+    // One row per record and field that "BA Approved Load No. Fixes" looked at, kept so the values can be checked or put
+    // back. A row with a New Reason Code is about the Reason Code, and its Load No. fields are blank.
     Caption = 'Load No. Fix Log';
     DataClassification = CustomerContent;
 
@@ -42,8 +43,20 @@ table 80203 "BA Load No. Fix Log"
         field(9; Result; Option)
         {
             Caption = 'Result';
-            OptionMembers = Changed,"Already Right","Skipped: Other Load No.","Skipped: Other Document","Skipped: Not Found";
-            OptionCaption = 'Changed,Already Right,Skipped: Other Load No.,Skipped: Other Document,Skipped: Not Found';
+            OptionMembers = Changed,"Already Right","Skipped: Other Load No.","Skipped: Other Document","Skipped: Not Found","Skipped: Other Reason Code";
+            OptionCaption = 'Changed,Already Right,Skipped: Other Load No.,Skipped: Other Document,Skipped: Not Found,Skipped: Other Reason Code';
+        }
+        field(10; "New Reason Code"; Code[10])
+        {
+            Caption = 'New Reason Code';
+        }
+        field(11; "Reason Code Before"; Code[10])
+        {
+            Caption = 'Reason Code Before';
+        }
+        field(12; "Reason Code After"; Code[10])
+        {
+            Caption = 'Reason Code After';
         }
     }
 
