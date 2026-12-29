@@ -41,5 +41,5 @@ codeunit 80204 "BA Upgrade"
 
     var
         ApprovedLoadNoFixesTagTok: Label 'BA-ApprovedLoadNoFixes-20261224', Locked = true;
-        LoadNoList3FixesTagTok: Label 'BA-LoadNoList3Fixes-20261229', Locked = true;
+        LoadNoList3FixesTagTok: Label 'BA-LoadNoList3Listed-20261229', Locked = true;
 }
