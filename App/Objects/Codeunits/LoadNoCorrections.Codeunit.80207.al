@@ -29,14 +29,10 @@ codeunit 80207 "BA Load No. Corrections"
         LoadNoCorrection.TestField("Ledger Entry No.");
         LoadNoCorrection.TestField("Document No.");
         ClearLoadNo := LoadNoCorrection."Clear Load No.";
-        case true of
-            LoadNoCorrection."New Reason Code" <> '':
-                CheckReasonCodeRequest(LoadNoCorrection);
-            ClearLoadNo:
-                CheckClearRequest(LoadNoCorrection);
-            else
-                LoadNoCorrection.TestField("New Load No.");
-        end;
+        if ClearLoadNo then
+            CheckClearRequest(LoadNoCorrection)
+        else
+            LoadNoCorrection.TestField("New Load No.");
         DocumentNo := LoadNoCorrection."Document No.";
         ExpectedLoadNo := LoadNoCorrection."Expected Load No.";
         NewLoadNo := LoadNoCorrection."New Load No.";
@@ -47,15 +43,12 @@ codeunit 80207 "BA Load No. Corrections"
         SkippedCount := 0;
 
         case LoadNoCorrection.Ledger of
-            LoadNoCorrection.Ledger::GLEntry:
-                if LoadNoCorrection."New Reason Code" <> '' then
-                    FillReasonCode(LoadNoCorrection."Ledger Entry No.", LoadNoCorrection."New Reason Code")
-                else
-                    CorrectSingleGLEntry(LoadNoCorrection."Ledger Entry No.");
             LoadNoCorrection.Ledger::Customer:
                 CorrectCustLedgerEntry(LoadNoCorrection."Ledger Entry No.");
             LoadNoCorrection.Ledger::Vendor:
                 CorrectVendorLedgerEntry(LoadNoCorrection."Ledger Entry No.");
+            LoadNoCorrection.Ledger::GLEntry:
+                CorrectSingleGLEntry(LoadNoCorrection."Ledger Entry No.");
             else
                 LoadNoCorrection.FieldError(Ledger);
         end;
@@ -72,18 +65,6 @@ codeunit 80207 "BA Load No. Corrections"
         LoadNoCorrection.TestField(Ledger, LoadNoCorrection.Ledger::GLEntry);
         LoadNoCorrection.TestField("New Load No.", '');
         LoadNoCorrection.TestField("Expected Load No.");
-    end;
-
-    // One request changes one field, so a Reason Code request can't also change the Load No.
-    local procedure CheckReasonCodeRequest(LoadNoCorrection: Record "BA Load No. Correction")
-    var
-        ReasonCode: Record "Reason Code";
-    begin
-        LoadNoCorrection.TestField(Ledger, LoadNoCorrection.Ledger::GLEntry);
-        LoadNoCorrection.TestField("Expected Load No.", '');
-        LoadNoCorrection.TestField("New Load No.", '');
-        LoadNoCorrection.TestField("Clear Load No.", false);
-        ReasonCode.Get(LoadNoCorrection."New Reason Code");
     end;
 
     local procedure CorrectCustLedgerEntry(EntryNo: Integer)
@@ -168,39 +149,6 @@ codeunit 80207 "BA Load No. Corrections"
                 PopulateEntryLoadNos.SetGeneralLedgerEntryLoadNoValue(GLEntry, NewLoadNo);
                 GLEntry.Modify(false);
             end;
-    end;
-
-    // Fills a blank Reason Code only; an existing one is reported, never replaced.
-    local procedure FillReasonCode(EntryNo: Integer; NewReasonCode: Code[10])
-    var
-        GLEntry: Record "G/L Entry";
-        Target: Text;
-    begin
-        Target := StrSubstNo(GLEntryTxt, EntryNo);
-        GLEntry.Get(EntryNo);
-        CheckDocumentNo(Target, GLEntry."Document No.");
-        case GLEntry."Reason Code" of
-            NewReasonCode:
-                begin
-                    UnchangedCount += 1;
-                    ResultLines.AppendLine(StrSubstNo(UnchangedTxt, Target, DocumentNo, NewReasonCode));
-                end;
-            '':
-                begin
-                    UpdatedCount += 1;
-                    if DryRun then begin
-                        ResultLines.AppendLine(StrSubstNo(WouldUpdateTxt, Target, DocumentNo, '', NewReasonCode));
-                        exit;
-                    end;
-                    GLEntry."Reason Code" := NewReasonCode;
-                    GLEntry.Modify(false);
-                    ResultLines.AppendLine(StrSubstNo(UpdatedTxt, Target, DocumentNo, '', NewReasonCode));
-                end;
-            else begin
-                SkippedCount += 1;
-                ResultLines.AppendLine(StrSubstNo(UnexpectedValueTxt, Target, DocumentNo, GLEntry."Reason Code"));
-            end;
-        end;
     end;
 
     local procedure CheckDocumentNo(Target: Text; ActualDocumentNo: Code[20])
