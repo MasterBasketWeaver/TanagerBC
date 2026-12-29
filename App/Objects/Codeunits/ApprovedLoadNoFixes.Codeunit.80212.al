@@ -183,7 +183,7 @@ codeunit 80212 "BA Approved Load No. Fixes"
             PopulateEntryLoadNos.VendorLedgerEntryLoadNoFieldNo(), EntryNo, DocumentNo, ExpectedLoadNo, NewLoadNo);
     end;
 
-    local procedure CorrectGLEntry(EntryNo: Integer; DocumentNo: Code[20]; ExpectedLoadNo: Code[20]; NewLoadNo: Code[20])
+    procedure CorrectGLEntry(EntryNo: Integer; DocumentNo: Code[20]; ExpectedLoadNo: Code[20]; NewLoadNo: Code[20])
     var
         GLEntry: Record "G/L Entry";
     begin

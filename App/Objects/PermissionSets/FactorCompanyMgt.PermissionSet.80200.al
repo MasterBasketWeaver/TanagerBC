@@ -30,6 +30,7 @@ permissionset 80200 "BA Factor Comp. Mgt."
         tabledata "BA Payment Load No. Fill" = RIMD,
         page "BA Payment Load No. Fill API" = X,
         codeunit "BA Approved Load No. Fixes" = X,
+        codeunit "BA Load No. List 3 Fixes" = X,
         table "BA Load No. Fix Log" = X,
         tabledata "BA Load No. Fix Log" = R,
         page "BA Load No. Fix Log API" = X;
