@@ -1,7 +1,7 @@
 codeunit 80214 "BA Load No. List 4 Fixes"
 {
     // The G/L entries of the client's fourth Load No. list and the entries that balance them, and the list's blank Reason
-    // Codes, run once by the upgrade to 28.0.1.32. The entries are split over several procedures to keep each one a size
+    // Codes, run once by the upgrade to 28.0.1.33. The entries are split over several procedures to keep each one a size
     // the compiler handles.
     Access = Internal;
 
@@ -27,6 +27,7 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectEntries12();
         CorrectEntries13();
         CorrectEntries14();
+        CorrectEntriesFromAnswers();
         FillReasonCodes();
     end;
 
@@ -299,30 +300,18 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(296187, 'VCH025550', 'VCH025550', '1039769');
         CorrectGLEntry(330891, 'VCH019836', '', '1019458');
         CorrectGLEntry(330892, 'VCH019836', '', '1019458');
-        CorrectGLEntry(330995, 'VCH022070', '', '1034946');
-        CorrectGLEntry(330996, 'VCH022070', '', '1034946');
-        CorrectGLEntry(331265, 'VCH022070', '', '1034946');
-        CorrectGLEntry(331266, 'VCH022070', '', '1034946');
         CorrectGLEntry(331369, 'VCH019836', '', '1019458');
         CorrectGLEntry(331370, 'VCH019836', '', '1019458');
         CorrectGLEntry(332775, 'VCH019836', '', '1019458');
         CorrectGLEntry(332776, 'VCH019836', '', '1019458');
-        CorrectGLEntry(332879, 'VCH022070', '', '1034946');
-        CorrectGLEntry(332880, 'VCH022070', '', '1034946');
-        CorrectGLEntry(333149, 'VCH022070', '', '1034946');
-        CorrectGLEntry(333150, 'VCH022070', '', '1034946');
         CorrectGLEntry(333253, 'VCH019836', '', '1019458');
         CorrectGLEntry(333254, 'VCH019836', '', '1019458');
         CorrectGLEntry(334953, 'VCH012932', '', '1020232');
         CorrectGLEntry(334954, 'VCH012932', '', '1020232');
         CorrectGLEntry(335179, 'VCH015873', '', '1023483');
         CorrectGLEntry(335180, 'VCH015873', '', '1023483');
-        CorrectGLEntry(335201, 'VCH016582', '', '1024385');
-        CorrectGLEntry(335202, 'VCH016582', '', '1024385');
         CorrectGLEntry(335205, 'VCH016602', '', '1025345');
         CorrectGLEntry(335206, 'VCH016602', '', '1025345');
-        CorrectGLEntry(335259, 'VCH018231', '', '1028184');
-        CorrectGLEntry(335260, 'VCH018231', '', '1028184');
         CorrectGLEntry(335265, 'VCH018245', '', '1026945');
         CorrectGLEntry(335266, 'VCH018245', '', '1026945');
         CorrectGLEntry(335321, 'VCH019377', '', '1028928');
@@ -533,10 +522,6 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(906143, 'VCH055230', '', '1094078');
         CorrectGLEntry(906144, 'VCH055230', '', '1094078');
         CorrectGLEntry(907389, 'VCH052567', '', '1087659');
-    end;
-
-    local procedure CorrectEntries2()
-    begin
         CorrectGLEntry(907390, 'VCH052567', '', '1087659');
         CorrectGLEntry(909107, 'VCH055230', '', '1094078');
         CorrectGLEntry(909108, 'VCH055230', '', '1094078');
@@ -549,6 +534,10 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(982069, 'VCH056139', '', '1087774');
         CorrectGLEntry(982070, 'VCH056139', '', '1087774');
         CorrectGLEntry(982673, 'VCH056958', '', '1089964');
+    end;
+
+    local procedure CorrectEntries2()
+    begin
         CorrectGLEntry(982674, 'VCH056958', '', '1089964');
         CorrectGLEntry(982675, 'VCH056958', '', '1089964');
         CorrectGLEntry(982676, 'VCH056958', '', '1089964');
@@ -1037,10 +1026,6 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(1946345, 'VCH000008986', '', '1158683');
         CorrectGLEntry(1946346, 'VCH000008987', '', '1158345');
         CorrectGLEntry(1946347, 'VCH000008987', '', '1158345');
-    end;
-
-    local procedure CorrectEntries3()
-    begin
         CorrectGLEntry(1946348, 'VCH000008988', '', '1159360');
         CorrectGLEntry(1946349, 'VCH000008988', '', '1159360');
         CorrectGLEntry(1946350, 'VCH000008989', '', '1161381');
@@ -1053,6 +1038,10 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(1946357, 'VCH000008992', '', '1162661');
         CorrectGLEntry(1946358, 'VCH000008993', '', '1162255');
         CorrectGLEntry(1946359, 'VCH000008993', '', '1162255');
+    end;
+
+    local procedure CorrectEntries3()
+    begin
         CorrectGLEntry(1946360, 'VCH000008994', '', '1162561');
         CorrectGLEntry(1946361, 'VCH000008994', '', '1162561');
         CorrectGLEntry(1946362, 'VCH000008995', '', '1161240');
@@ -1541,10 +1530,6 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(2027496, 'VCH000012608', 'VCH000012608', '1160205');
         CorrectGLEntry(2027497, 'VCH000012608', 'VCH000012608', '1160205');
         CorrectGLEntry(2027498, 'VCH000012608', 'VCH000012608', '1160205');
-    end;
-
-    local procedure CorrectEntries4()
-    begin
         CorrectGLEntry(2027499, 'VCH000012609', 'VCH000012609', '1162905');
         CorrectGLEntry(2027500, 'VCH000012609', 'VCH000012609', '1162905');
         CorrectGLEntry(2027501, 'VCH000012609', 'VCH000012609', '1162905');
@@ -1557,6 +1542,10 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(2027508, 'VCH000012612', 'VCH000012612', '1159842');
         CorrectGLEntry(2027509, 'VCH000012612', 'VCH000012612', '1159842');
         CorrectGLEntry(2027510, 'VCH000012612', 'VCH000012612', '1159842');
+    end;
+
+    local procedure CorrectEntries4()
+    begin
         CorrectGLEntry(2027511, 'VCH000012613', 'VCH000012613', '1164117');
         CorrectGLEntry(2027512, 'VCH000012613', 'VCH000012613', '1164117');
         CorrectGLEntry(2027513, 'VCH000012613', 'VCH000012613', '1164117');
@@ -1639,12 +1628,8 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(2118696, 'VCH019377', '', '1028928');
         CorrectGLEntry(2118751, 'VCH018245', '', '1026945');
         CorrectGLEntry(2118752, 'VCH018245', '', '1026945');
-        CorrectGLEntry(2118757, 'VCH018231', '', '1028184');
-        CorrectGLEntry(2118758, 'VCH018231', '', '1028184');
         CorrectGLEntry(2118811, 'VCH016602', '', '1025345');
         CorrectGLEntry(2118812, 'VCH016602', '', '1025345');
-        CorrectGLEntry(2118815, 'VCH016582', '', '1024385');
-        CorrectGLEntry(2118816, 'VCH016582', '', '1024385');
         CorrectGLEntry(2118837, 'VCH015873', '', '1023483');
         CorrectGLEntry(2118838, 'VCH015873', '', '1023483');
         CorrectGLEntry(2119063, 'VCH012932', '', '1020232');
@@ -2045,10 +2030,6 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(2385550, 'VCH041336', 'VCH041336', '1070778');
         CorrectGLEntry(2385551, 'VCH041336', 'VCH041336', '1070778');
         CorrectGLEntry(2385552, 'VCH041336', 'VCH041336', '1070778');
-    end;
-
-    local procedure CorrectEntries5()
-    begin
         CorrectGLEntry(2386257, 'VCH042049', 'VCH042049', '1061602');
         CorrectGLEntry(2386258, 'VCH042049', 'VCH042049', '1061602');
         CorrectGLEntry(2386515, 'VCH042325', 'VCH042325', '1043926');
@@ -2065,6 +2046,10 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(2386704, 'VCH042426', 'VCH042426', '1054132');
         CorrectGLEntry(2386747, 'VCH042449', 'VCH042449', '1071691');
         CorrectGLEntry(2386748, 'VCH042449', 'VCH042449', '1071691');
+    end;
+
+    local procedure CorrectEntries5()
+    begin
         CorrectGLEntry(2386749, 'VCH042449', 'VCH042449', '1071691');
         CorrectGLEntry(2386750, 'VCH042449', 'VCH042449', '1071691');
         CorrectGLEntry(2387033, 'VCH042821', 'VCH042821', '1060896');
@@ -2277,8 +2262,6 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(2437178, 'VCH025572', '', '1037489');
         CorrectGLEntry(2437179, 'VCH025572', '', '1037489');
         CorrectGLEntry(2437180, 'VCH025572', '', '1037489');
-        CorrectGLEntry(2437639, 'VCH022070', '', '1034946');
-        CorrectGLEntry(2437640, 'VCH022070', '', '1034946');
         CorrectGLEntry(2437987, 'VCH020999', '', '1034239');
         CorrectGLEntry(2437988, 'VCH020999', '', '1034239');
         CorrectGLEntry(2437989, 'VCH020999', '', '1034239');
@@ -2295,12 +2278,6 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(2438784, 'VCH018245', '', '1026945');
         CorrectGLEntry(2438785, 'VCH018245', '', '1026945');
         CorrectGLEntry(2438786, 'VCH018245', '', '1026945');
-        CorrectGLEntry(2438789, 'VCH018231', '', '1028184');
-        CorrectGLEntry(2438790, 'VCH018231', '', '1028184');
-        CorrectGLEntry(2438791, 'VCH018231', '', '1028184');
-        CorrectGLEntry(2438792, 'VCH018231', '', '1028184');
-        CorrectGLEntry(2438793, 'VCH018231', '', '1028184');
-        CorrectGLEntry(2438794, 'VCH018231', '', '1028184');
         CorrectGLEntry(2438829, 'VCH017999', '', '1021257');
         CorrectGLEntry(2438830, 'VCH017999', '', '1021257');
         CorrectGLEntry(2439065, 'VCH015996', '', '1016457');
@@ -2323,10 +2300,6 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(2447800, 'VCH016602', '', '1025345');
         CorrectGLEntry(2447801, 'VCH016602', '', '1025345');
         CorrectGLEntry(2447802, 'VCH016602', '', '1025345');
-        CorrectGLEntry(2447811, 'VCH016582', '', '1024385');
-        CorrectGLEntry(2447812, 'VCH016582', '', '1024385');
-        CorrectGLEntry(2447813, 'VCH016582', '', '1024385');
-        CorrectGLEntry(2447814, 'VCH016582', '', '1024385');
         CorrectGLEntry(2447961, 'VCH015873', '', '1023483');
         CorrectGLEntry(2447962, 'VCH015873', '', '1023483');
         CorrectGLEntry(2447963, 'VCH015873', '', '1023483');
@@ -2549,10 +2522,6 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(2576223, 'VCH000013066', '', '1166500');
         CorrectGLEntry(2576224, 'VCH000013066', '', '1166500');
         CorrectGLEntry(2576225, 'VCH000013065', '', '1166151');
-    end;
-
-    local procedure CorrectEntries6()
-    begin
         CorrectGLEntry(2576226, 'VCH000013065', '', '1166151');
         CorrectGLEntry(2576227, 'VCH000013065', '', '1166151');
         CorrectGLEntry(2576228, 'VCH000013065', '', '1166151');
@@ -2581,6 +2550,10 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(2576257, 'VCH000012641', '', '1174665');
         CorrectGLEntry(2576258, 'VCH000012641', '', '1174665');
         CorrectGLEntry(2576259, 'VCH000012638', '', '1174061');
+    end;
+
+    local procedure CorrectEntries6()
+    begin
         CorrectGLEntry(2576260, 'VCH000012638', '', '1174061');
         CorrectGLEntry(2576261, 'VCH000012626', '', '1163288');
         CorrectGLEntry(2576262, 'VCH000012626', '', '1163288');
@@ -2850,12 +2823,8 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(2637775, 'VCH020999', '', '1034239');
         CorrectGLEntry(2638018, 'VCH018245', '', '1026945');
         CorrectGLEntry(2638019, 'VCH018245', '', '1026945');
-        CorrectGLEntry(2638022, 'VCH018231', '', '1028184');
-        CorrectGLEntry(2638023, 'VCH018231', '', '1028184');
         CorrectGLEntry(2638140, 'VCH016602', '', '1025345');
         CorrectGLEntry(2638141, 'VCH016602', '', '1025345');
-        CorrectGLEntry(2638146, 'VCH016582', '', '1024385');
-        CorrectGLEntry(2638147, 'VCH016582', '', '1024385');
         CorrectGLEntry(2638190, 'VCH015873', '', '1023483');
         CorrectGLEntry(2638191, 'VCH015873', '', '1023483');
         CorrectGLEntry(2638406, 'VCH013161', '', '1018253');
@@ -3053,10 +3022,6 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(2688127, 'VCH026009', '', '1042855');
         CorrectGLEntry(2688128, 'VCH026009', '', '1042855');
         CorrectGLEntry(2688147, 'VCH026066', '', '1037814');
-    end;
-
-    local procedure CorrectEntries7()
-    begin
         CorrectGLEntry(2688148, 'VCH026066', '', '1037814');
         CorrectGLEntry(2688261, 'VCH026566', '', '1015651');
         CorrectGLEntry(2688262, 'VCH026566', '', '1015651');
@@ -3089,6 +3054,10 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(2706995, 'VCH038699', '', '1055367');
         CorrectGLEntry(2706996, 'VCH038699', '', '1055367');
         CorrectGLEntry(2706997, 'VCH038699', '', '1055367');
+    end;
+
+    local procedure CorrectEntries7()
+    begin
         CorrectGLEntry(2706998, 'VCH038699', '', '1055367');
         CorrectGLEntry(2707577, 'VCH040117', '', '1064971');
         CorrectGLEntry(2707578, 'VCH040117', '', '1064971');
@@ -3242,8 +3211,6 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(2744358, 'VCH000008995', '', '1161240');
         CorrectGLEntry(2744359, 'VCH000008996', '', '1159840');
         CorrectGLEntry(2744360, 'VCH000008996', '', '1159840');
-        CorrectGLEntry(2744361, 'VCH000009011', '1104340', '1161354');
-        CorrectGLEntry(2744362, 'VCH000009011', '1104340', '1161354');
         CorrectGLEntry(2744363, 'VCH000009012', '', '1161353');
         CorrectGLEntry(2744364, 'VCH000009012', '', '1161353');
         CorrectGLEntry(2744365, 'VCH000009024', '', '1160239');
@@ -3256,8 +3223,6 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(2744392, 'VCH000009280', '', '1158698');
         CorrectGLEntry(2744393, 'VCH000009284', '', '1161057');
         CorrectGLEntry(2744394, 'VCH000009284', '', '1161057');
-        CorrectGLEntry(2744401, 'VCH000009287', '1219535', '1163378');
-        CorrectGLEntry(2744402, 'VCH000009287', '1219535', '1163378');
         CorrectGLEntry(2744403, 'VCH000009288', '', '1160501');
         CorrectGLEntry(2744404, 'VCH000009288', '', '1160501');
         CorrectGLEntry(2744405, 'VCH000009289', '', '1157674');
@@ -3272,14 +3237,10 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(2744414, 'VCH000009294', '', '1161957');
         CorrectGLEntry(2744415, 'VCH000009295', '', '1163902');
         CorrectGLEntry(2744416, 'VCH000009295', '', '1163902');
-        CorrectGLEntry(2744417, 'VCH000009296', '1206650', '1164366');
-        CorrectGLEntry(2744418, 'VCH000009296', '1206650', '1164366');
         CorrectGLEntry(2744463, 'VCH000009613', '', '1157605');
         CorrectGLEntry(2744464, 'VCH000009613', '', '1157605');
         CorrectGLEntry(2744483, 'VCH000009748', '', '1165421');
         CorrectGLEntry(2744484, 'VCH000009748', '', '1165421');
-        CorrectGLEntry(2744489, 'VCH000009878', '1093457', '1165634');
-        CorrectGLEntry(2744490, 'VCH000009878', '1093457', '1165634');
         CorrectGLEntry(2744521, 'VCH000010025', '', '1106842');
         CorrectGLEntry(2744522, 'VCH000010025', '', '1106842');
         CorrectGLEntry(2744523, 'VCH000010054', '', '1158974');
@@ -3292,8 +3253,6 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(2744550, 'VCH000010159', '', '1163329');
         CorrectGLEntry(2744551, 'VCH000010160', '', '1160195');
         CorrectGLEntry(2744552, 'VCH000010160', '', '1160195');
-        CorrectGLEntry(2744553, 'VCH000010161', '1013793', '1163908');
-        CorrectGLEntry(2744554, 'VCH000010161', '1013793', '1163908');
         CorrectGLEntry(2744749, 'VCH000012586', '', '1164427');
         CorrectGLEntry(2744750, 'VCH000012586', '', '1164427');
         CorrectGLEntry(2744751, 'VCH000012587', '', '1164365');
@@ -3346,8 +3305,6 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(2746598, 'VCH070880', '', '1114363');
         CorrectGLEntry(2746905, 'VCH072416', '', '1112522');
         CorrectGLEntry(2746906, 'VCH072416', '', '1112522');
-        CorrectGLEntry(2747329, 'VCH074299', '1022854', '1116717');
-        CorrectGLEntry(2747330, 'VCH074299', '1022854', '1116717');
         CorrectGLEntry(2748193, 'VCH080105', '', '1117760');
         CorrectGLEntry(2748194, 'VCH080105', '', '1117760');
         CorrectGLEntry(2748381, 'VCH081386', '', '1135794');
@@ -3557,10 +3514,6 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(2772391, 'VCH000008986', '', '1158683');
         CorrectGLEntry(2772392, 'VCH000008986', '', '1158683');
         CorrectGLEntry(2772393, 'VCH000008985', '', '1162624');
-    end;
-
-    local procedure CorrectEntries8()
-    begin
         CorrectGLEntry(2772394, 'VCH000008985', '', '1162624');
         CorrectGLEntry(2772395, 'VCH000008984', '', '1157766');
         CorrectGLEntry(2772396, 'VCH000008984', '', '1157766');
@@ -3605,6 +3558,10 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(2773717, 'VCH057193', '', '1086858');
         CorrectGLEntry(2773718, 'VCH057193', '', '1086858');
         CorrectGLEntry(2773837, 'VCH056139', '', '1087774');
+    end;
+
+    local procedure CorrectEntries8()
+    begin
         CorrectGLEntry(2773838, 'VCH056139', '', '1087774');
         CorrectGLEntry(2773839, 'VCH056139', '', '1087774');
         CorrectGLEntry(2773840, 'VCH056139', '', '1087774');
@@ -3834,8 +3791,6 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(2829018, 'VCH023557', '', '1026991');
         CorrectGLEntry(2837827, 'VCH025572', '', '1037489');
         CorrectGLEntry(2837828, 'VCH025572', '', '1037489');
-        CorrectGLEntry(2838317, 'VCH022070', '', '1034946');
-        CorrectGLEntry(2838318, 'VCH022070', '', '1034946');
         CorrectGLEntry(2838657, 'VCH020999', '', '1034239');
         CorrectGLEntry(2838658, 'VCH020999', '', '1034239');
         CorrectGLEntry(2838995, 'VCH019836', '', '1019458');
@@ -3856,8 +3811,6 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(2847788, 'VCH019377', '', '1028928');
         CorrectGLEntry(2847969, 'VCH018245', '', '1026945');
         CorrectGLEntry(2847970, 'VCH018245', '', '1026945');
-        CorrectGLEntry(2847977, 'VCH018231', '', '1028184');
-        CorrectGLEntry(2847978, 'VCH018231', '', '1028184');
         CorrectGLEntry(2848233, 'VCH016790', '', '1022239');
         CorrectGLEntry(2848234, 'VCH016790', '', '1022239');
         CorrectGLEntry(2848235, 'VCH016790', '', '1022239');
@@ -3866,8 +3819,6 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(2848286, 'VCH016686', '', '1024395');
         CorrectGLEntry(2848313, 'VCH016602', '', '1025345');
         CorrectGLEntry(2848314, 'VCH016602', '', '1025345');
-        CorrectGLEntry(2848321, 'VCH016582', '', '1024385');
-        CorrectGLEntry(2848322, 'VCH016582', '', '1024385');
         CorrectGLEntry(2848461, 'VCH015873', '', '1023483');
         CorrectGLEntry(2848462, 'VCH015873', '', '1023483');
         CorrectGLEntry(2848489, 'VCH015749', '', '1018306');
@@ -4061,10 +4012,6 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(2875894, 'VCH000008992', 'VCH000008992', '1162661');
         CorrectGLEntry(2875895, 'VCH000008992', 'VCH000008992', '1162661');
         CorrectGLEntry(2875896, 'VCH000008993', 'VCH000008993', '1162255');
-    end;
-
-    local procedure CorrectEntries9()
-    begin
         CorrectGLEntry(2875897, 'VCH000008993', 'VCH000008993', '1162255');
         CorrectGLEntry(2875898, 'VCH000008993', 'VCH000008993', '1162255');
         CorrectGLEntry(2875899, 'VCH000008993', 'VCH000008993', '1162255');
@@ -4115,6 +4062,10 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(2876150, 'VCH000009289', 'VCH000009289', '1157674');
         CorrectGLEntry(2876151, 'VCH000009289', 'VCH000009289', '1157674');
         CorrectGLEntry(2876152, 'VCH000009289', 'VCH000009289', '1157674');
+    end;
+
+    local procedure CorrectEntries9()
+    begin
         CorrectGLEntry(2876153, 'VCH000009289', 'VCH000009289', '1157674');
         CorrectGLEntry(2876154, 'VCH000009291', 'VCH000009291', '1162463');
         CorrectGLEntry(2876155, 'VCH000009291', 'VCH000009291', '1162463');
@@ -4392,12 +4343,6 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(2882899, 'VCH015996', 'VCH015996', '1016457');
         CorrectGLEntry(2882900, 'VCH016078', 'VCH016078', '1015958');
         CorrectGLEntry(2882901, 'VCH016078', 'VCH016078', '1015958');
-        CorrectGLEntry(2883038, 'VCH016582', 'VCH016594', '1024385');
-        CorrectGLEntry(2883039, 'VCH016582', 'VCH016594', '1024385');
-        CorrectGLEntry(2883040, 'VCH016582', 'VCH016594', '1024385');
-        CorrectGLEntry(2883041, 'VCH016582', 'VCH016594', '1024385');
-        CorrectGLEntry(2883042, 'VCH016582', 'VCH016594', '1024385');
-        CorrectGLEntry(2883043, 'VCH016582', 'VCH016594', '1024385');
         CorrectGLEntry(2883048, 'VCH016602', 'VCH016602', '1025345');
         CorrectGLEntry(2883049, 'VCH016602', 'VCH016602', '1025345');
         CorrectGLEntry(2883050, 'VCH016602', 'VCH016602', '1025345');
@@ -4412,12 +4357,6 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(2883147, 'VCH016790', 'VCH016790', '1022239');
         CorrectGLEntry(2883458, 'VCH017999', 'VCH017999', '1021257');
         CorrectGLEntry(2883459, 'VCH017999', 'VCH017999', '1021257');
-        CorrectGLEntry(2883502, 'VCH018231', 'VCH018245', '1028184');
-        CorrectGLEntry(2883503, 'VCH018231', 'VCH018245', '1028184');
-        CorrectGLEntry(2883504, 'VCH018231', 'VCH018245', '1028184');
-        CorrectGLEntry(2883505, 'VCH018231', 'VCH018245', '1028184');
-        CorrectGLEntry(2883506, 'VCH018231', 'VCH018245', '1028184');
-        CorrectGLEntry(2883507, 'VCH018231', 'VCH018245', '1028184');
         CorrectGLEntry(2883516, 'VCH018245', 'VCH018245', '1026945');
         CorrectGLEntry(2883517, 'VCH018245', 'VCH018245', '1026945');
         CorrectGLEntry(2883518, 'VCH018245', 'VCH018245', '1026945');
@@ -4444,8 +4383,6 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(2884309, 'VCH020999', 'VCH020999', '1034239');
         CorrectGLEntry(2884310, 'VCH020999', 'VCH020999', '1034239');
         CorrectGLEntry(2884311, 'VCH020999', 'VCH020999', '1034239');
-        CorrectGLEntry(2884632, 'VCH022070', 'VCH012910', '1034946');
-        CorrectGLEntry(2884633, 'VCH022070', 'VCH012910', '1034946');
         CorrectGLEntry(2884848, 'VCH023557', 'VCH023557', '1026991');
         CorrectGLEntry(2884849, 'VCH023557', 'VCH023557', '1026991');
         CorrectGLEntry(2884990, 'VCH024166', 'VCH024166', '1028602');
@@ -4565,10 +4502,6 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(2893584, 'VCH043870', 'VCH043870', '1061610');
         CorrectGLEntry(2893585, 'VCH043870', 'VCH043870', '1061610');
         CorrectGLEntry(2893668, 'VCH044004', 'VCH044004', '1070431');
-    end;
-
-    local procedure CorrectEntries10()
-    begin
         CorrectGLEntry(2893669, 'VCH044004', 'VCH044004', '1070431');
         CorrectGLEntry(2893760, 'VCH044133', 'VCH044133', '1063427');
         CorrectGLEntry(2893761, 'VCH044133', 'VCH044133', '1063427');
@@ -4633,6 +4566,10 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(2901817, 'VCH052567', 'VCH052567', '1087659');
         CorrectGLEntry(2901818, 'VCH052567', 'VCH052567', '1087659');
         CorrectGLEntry(2902053, 'VCH052655', 'VCH052655', '1078398');
+    end;
+
+    local procedure CorrectEntries10()
+    begin
         CorrectGLEntry(2902054, 'VCH052655', 'VCH052655', '1078398');
         CorrectGLEntry(2903555, 'VCH053742', 'VCH053742', '1070795');
         CorrectGLEntry(2903556, 'VCH053742', 'VCH053742', '1070795');
@@ -5069,10 +5006,6 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(3150493, 'VCH044266', '', '1075171');
         CorrectGLEntry(3150494, 'VCH044266', '', '1075171');
         CorrectGLEntry(3150559, 'VCH044133', '', '1063427');
-    end;
-
-    local procedure CorrectEntries11()
-    begin
         CorrectGLEntry(3150560, 'VCH044133', '', '1063427');
         CorrectGLEntry(3150651, 'VCH044004', '', '1070431');
         CorrectGLEntry(3150652, 'VCH044004', '', '1070431');
@@ -5137,6 +5070,10 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(3155313, 'VCH035006', '', '1044236');
         CorrectGLEntry(3155314, 'VCH035006', '', '1044236');
         CorrectGLEntry(3155455, 'VCH034594', '', '1053925');
+    end;
+
+    local procedure CorrectEntries11()
+    begin
         CorrectGLEntry(3155456, 'VCH034594', '', '1053925');
         CorrectGLEntry(3155457, 'VCH034594', '', '1053925');
         CorrectGLEntry(3155458, 'VCH034594', '', '1053925');
@@ -5194,8 +5131,6 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(3159330, 'VCH024166', '', '1028602');
         CorrectGLEntry(3159471, 'VCH023557', '', '1026991');
         CorrectGLEntry(3159472, 'VCH023557', '', '1026991');
-        CorrectGLEntry(3159687, 'VCH022070', '', '1034946');
-        CorrectGLEntry(3159688, 'VCH022070', '', '1034946');
         CorrectGLEntry(3160009, 'VCH020999', '', '1034239');
         CorrectGLEntry(3160010, 'VCH020999', '', '1034239');
         CorrectGLEntry(3160011, 'VCH020999', '', '1034239');
@@ -5240,7 +5175,6 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(3161261, 'VCH021593', 'VCH021593', '1021412');
         CorrectGLEntry(3161263, 'VCH021593', 'VCH021593', '1023241');
         CorrectGLEntry(3161265, 'VCH021593', 'VCH021593', '1028735');
-        CorrectGLEntry(3161454, 'VCH022070', 'VCH012910', '1034946');
         CorrectGLEntry(3161455, 'VCH022070', 'VCH012910', '1034946');
         CorrectGLEntry(3161670, 'VCH023557', 'VCH023557', '1026991');
         CorrectGLEntry(3161671, 'VCH023557', 'VCH023557', '1026991');
@@ -5573,10 +5507,6 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(3184695, 'VCH000010055', 'VCH000010055', '1164302');
         CorrectGLEntry(3184734, 'VCH000010154', 'VCH000010154', '1165597');
         CorrectGLEntry(3184735, 'VCH000010154', 'VCH000010154', '1165597');
-    end;
-
-    local procedure CorrectEntries12()
-    begin
         CorrectGLEntry(3184736, 'VCH000010154', 'VCH000010154', '1165597');
         CorrectGLEntry(3184737, 'VCH000010154', 'VCH000010154', '1165597');
         CorrectGLEntry(3184738, 'VCH000010157', 'VCH000010157', '1163281');
@@ -5644,6 +5574,10 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(3184993, 'VCH000012621', 'VCH000012621', '1165391');
         CorrectGLEntry(3184994, 'VCH000012622', 'VCH000012622', '1166353');
         CorrectGLEntry(3184995, 'VCH000012622', 'VCH000012622', '1166353');
+    end;
+
+    local procedure CorrectEntries12()
+    begin
         CorrectGLEntry(3184996, 'VCH000012622', 'VCH000012622', '1166353');
         CorrectGLEntry(3184997, 'VCH000012622', 'VCH000012622', '1166353');
         CorrectGLEntry(3184998, 'VCH000012625', 'VCH000012625', '1165632');
@@ -5817,11 +5751,7 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(3190504, 'VCH016078', 'VCH016078', '1015958');
         CorrectGLEntry(3190505, 'VCH016078', 'VCH016078', '1015958');
         CorrectGLEntry(3190642, 'VCH016582', 'VCH016594', '1024385');
-        CorrectGLEntry(3190643, 'VCH016582', 'VCH016594', '1024385');
-        CorrectGLEntry(3190644, 'VCH016582', 'VCH016594', '1024385');
         CorrectGLEntry(3190645, 'VCH016582', 'VCH016594', '1024385');
-        CorrectGLEntry(3190646, 'VCH016582', 'VCH016594', '1024385');
-        CorrectGLEntry(3190647, 'VCH016582', 'VCH016594', '1024385');
         CorrectGLEntry(3190652, 'VCH016602', 'VCH016602', '1025345');
         CorrectGLEntry(3190653, 'VCH016602', 'VCH016602', '1025345');
         CorrectGLEntry(3190654, 'VCH016602', 'VCH016602', '1025345');
@@ -5837,11 +5767,7 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(3191062, 'VCH017999', 'VCH017999', '1021257');
         CorrectGLEntry(3191063, 'VCH017999', 'VCH017999', '1021257');
         CorrectGLEntry(3191106, 'VCH018231', 'VCH018245', '1028184');
-        CorrectGLEntry(3191107, 'VCH018231', 'VCH018245', '1028184');
-        CorrectGLEntry(3191108, 'VCH018231', 'VCH018245', '1028184');
         CorrectGLEntry(3191109, 'VCH018231', 'VCH018245', '1028184');
-        CorrectGLEntry(3191110, 'VCH018231', 'VCH018245', '1028184');
-        CorrectGLEntry(3191111, 'VCH018231', 'VCH018245', '1028184');
         CorrectGLEntry(3191120, 'VCH018245', 'VCH018245', '1026945');
         CorrectGLEntry(3191121, 'VCH018245', 'VCH018245', '1026945');
         CorrectGLEntry(3191122, 'VCH018245', 'VCH018245', '1026945');
@@ -5868,8 +5794,6 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(3192048, 'VCH020999', 'VCH020999', '1034239');
         CorrectGLEntry(3192049, 'VCH020999', 'VCH020999', '1034239');
         CorrectGLEntry(3192050, 'VCH020999', 'VCH020999', '1034239');
-        CorrectGLEntry(3192371, 'VCH022070', 'VCH012910', '1034946');
-        CorrectGLEntry(3192372, 'VCH022070', 'VCH012910', '1034946');
         CorrectGLEntry(3192587, 'VCH023557', 'VCH023557', '1026991');
         CorrectGLEntry(3192588, 'VCH023557', 'VCH023557', '1026991');
         CorrectGLEntry(3192729, 'VCH024166', 'VCH024166', '1028602');
@@ -6077,10 +6001,6 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(3213983, 'VCH055631', 'VCH055631', '1084134');
         CorrectGLEntry(3213984, 'VCH055631', 'VCH055631', '1084134');
         CorrectGLEntry(3214027, 'VCH055653', 'VCH055653', '1087785');
-    end;
-
-    local procedure CorrectEntries13()
-    begin
         CorrectGLEntry(3214028, 'VCH055653', 'VCH055653', '1087785');
         CorrectGLEntry(3215053, 'VCH056138', 'VCH056138', '1085771');
         CorrectGLEntry(3215054, 'VCH056138', 'VCH056138', '1085771');
@@ -6158,6 +6078,10 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(3223172, 'VCH061091', 'VCH061091', '1102149');
         CorrectGLEntry(3223173, 'VCH061091', 'VCH061091', '1102149');
         CorrectGLEntry(3223174, 'VCH061091', 'VCH061091', '1102149');
+    end;
+
+    local procedure CorrectEntries13()
+    begin
         CorrectGLEntry(3223251, 'VCH061126', 'VCH061126', '1085409');
         CorrectGLEntry(3223252, 'VCH061126', 'VCH061126', '1085409');
         CorrectGLEntry(3225533, 'VCH063137', 'VCH063137', '1100844');
@@ -6255,12 +6179,6 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(3330888, 'VCH018245', '', '1026945');
         CorrectGLEntry(3330889, 'VCH018245', '', '1026945');
         CorrectGLEntry(3330890, 'VCH018245', '', '1026945');
-        CorrectGLEntry(3330899, 'VCH018231', '', '1028184');
-        CorrectGLEntry(3330900, 'VCH018231', '', '1028184');
-        CorrectGLEntry(3330901, 'VCH018231', '', '1028184');
-        CorrectGLEntry(3330902, 'VCH018231', '', '1028184');
-        CorrectGLEntry(3330903, 'VCH018231', '', '1028184');
-        CorrectGLEntry(3330904, 'VCH018231', '', '1028184');
         CorrectGLEntry(3330947, 'VCH017999', '', '1021257');
         CorrectGLEntry(3330948, 'VCH017999', '', '1021257');
         CorrectGLEntry(3331259, 'VCH016790', '', '1022239');
@@ -6275,12 +6193,6 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(3331356, 'VCH016602', '', '1025345');
         CorrectGLEntry(3331357, 'VCH016602', '', '1025345');
         CorrectGLEntry(3331358, 'VCH016602', '', '1025345');
-        CorrectGLEntry(3331363, 'VCH016582', '', '1024385');
-        CorrectGLEntry(3331364, 'VCH016582', '', '1024385');
-        CorrectGLEntry(3331365, 'VCH016582', '', '1024385');
-        CorrectGLEntry(3331366, 'VCH016582', '', '1024385');
-        CorrectGLEntry(3331367, 'VCH016582', '', '1024385');
-        CorrectGLEntry(3331368, 'VCH016582', '', '1024385');
         CorrectGLEntry(3331505, 'VCH016078', '', '1015958');
         CorrectGLEntry(3331506, 'VCH016078', '', '1015958');
         CorrectGLEntry(3331507, 'VCH015996', '', '1016457');
@@ -6581,10 +6493,6 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(3338282, 'VCH000009274', '', '1162315');
         CorrectGLEntry(3338283, 'VCH000009274', '', '1162315');
         CorrectGLEntry(3338284, 'VCH000009274', '', '1162315');
-    end;
-
-    local procedure CorrectEntries14()
-    begin
         CorrectGLEntry(3338479, 'VCH000009046', '', '1167223');
         CorrectGLEntry(3338480, 'VCH000009046', '', '1167223');
         CorrectGLEntry(3338481, 'VCH000009046', '', '1167223');
@@ -6674,6 +6582,10 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(3347287, 'VCH048404', '', '1061340');
         CorrectGLEntry(3347288, 'VCH048404', '', '1061340');
         CorrectGLEntry(3348287, 'VCH047430', '', '1067161');
+    end;
+
+    local procedure CorrectEntries14()
+    begin
         CorrectGLEntry(3348288, 'VCH047430', '', '1067161');
         CorrectGLEntry(3348375, 'VCH047351', '', '1074805');
         CorrectGLEntry(3348376, 'VCH047351', '', '1074805');
@@ -6843,8 +6755,6 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(3359508, 'VCH024166', '', '1028602');
         CorrectGLEntry(3359649, 'VCH023557', '', '1026991');
         CorrectGLEntry(3359650, 'VCH023557', '', '1026991');
-        CorrectGLEntry(3359865, 'VCH022070', '', '1034946');
-        CorrectGLEntry(3359866, 'VCH022070', '', '1034946');
         CorrectGLEntry(3360187, 'VCH020999', '', '1034239');
         CorrectGLEntry(3360188, 'VCH020999', '', '1034239');
         CorrectGLEntry(3360189, 'VCH020999', '', '1034239');
@@ -6953,6 +6863,102 @@ codeunit 80214 "BA Load No. List 4 Fixes"
         CorrectGLEntry(4024001, 'CA REC 1229265', '', '1229265');
         CorrectGLEntry(4024002, 'CA REC 1232888', '', '1232888');
         CorrectGLEntry(4024003, 'CA REC 1232888', '', '1232888');
+    end;
+
+    // The entries that the client's answers of 2026-12-29 added to the list
+    local procedure CorrectEntriesFromAnswers()
+    begin
+        CorrectGLEntry(330995, 'VCH022070', '', '1034946');
+        CorrectGLEntry(330996, 'VCH022070', '', '1034946');
+        CorrectGLEntry(331265, 'VCH022070', '', '1034946');
+        CorrectGLEntry(331266, 'VCH022070', '', '1034946');
+        CorrectGLEntry(332879, 'VCH022070', '', '1034946');
+        CorrectGLEntry(332880, 'VCH022070', '', '1034946');
+        CorrectGLEntry(333149, 'VCH022070', '', '1034946');
+        CorrectGLEntry(333150, 'VCH022070', '', '1034946');
+        CorrectGLEntry(335201, 'VCH016582', '', '1024385');
+        CorrectGLEntry(335202, 'VCH016582', '', '1024385');
+        CorrectGLEntry(335259, 'VCH018231', '', '1028184');
+        CorrectGLEntry(335260, 'VCH018231', '', '1028184');
+        CorrectGLEntry(2118757, 'VCH018231', '', '1028184');
+        CorrectGLEntry(2118758, 'VCH018231', '', '1028184');
+        CorrectGLEntry(2118815, 'VCH016582', '', '1024385');
+        CorrectGLEntry(2118816, 'VCH016582', '', '1024385');
+        CorrectGLEntry(2437639, 'VCH022070', '', '1034946');
+        CorrectGLEntry(2437640, 'VCH022070', '', '1034946');
+        CorrectGLEntry(2438789, 'VCH018231', '', '1028184');
+        CorrectGLEntry(2438790, 'VCH018231', '', '1028184');
+        CorrectGLEntry(2438791, 'VCH018231', '', '1028184');
+        CorrectGLEntry(2438792, 'VCH018231', '', '1028184');
+        CorrectGLEntry(2438793, 'VCH018231', '', '1028184');
+        CorrectGLEntry(2438794, 'VCH018231', '', '1028184');
+        CorrectGLEntry(2447811, 'VCH016582', '', '1024385');
+        CorrectGLEntry(2447812, 'VCH016582', '', '1024385');
+        CorrectGLEntry(2447813, 'VCH016582', '', '1024385');
+        CorrectGLEntry(2447814, 'VCH016582', '', '1024385');
+        CorrectGLEntry(2638022, 'VCH018231', '', '1028184');
+        CorrectGLEntry(2638023, 'VCH018231', '', '1028184');
+        CorrectGLEntry(2638146, 'VCH016582', '', '1024385');
+        CorrectGLEntry(2638147, 'VCH016582', '', '1024385');
+        CorrectGLEntry(2744361, 'VCH000009011', '1104340', '1161354');
+        CorrectGLEntry(2744362, 'VCH000009011', '1104340', '1161354');
+        CorrectGLEntry(2744401, 'VCH000009287', '1219535', '1163378');
+        CorrectGLEntry(2744402, 'VCH000009287', '1219535', '1163378');
+        CorrectGLEntry(2744417, 'VCH000009296', '1206650', '1164366');
+        CorrectGLEntry(2744418, 'VCH000009296', '1206650', '1164366');
+        CorrectGLEntry(2744489, 'VCH000009878', '1093457', '1165634');
+        CorrectGLEntry(2744490, 'VCH000009878', '1093457', '1165634');
+        CorrectGLEntry(2744553, 'VCH000010161', '1013793', '1163908');
+        CorrectGLEntry(2744554, 'VCH000010161', '1013793', '1163908');
+        CorrectGLEntry(2747329, 'VCH074299', '1022854', '1116717');
+        CorrectGLEntry(2747330, 'VCH074299', '1022854', '1116717');
+        CorrectGLEntry(2838317, 'VCH022070', '', '1034946');
+        CorrectGLEntry(2838318, 'VCH022070', '', '1034946');
+        CorrectGLEntry(2847977, 'VCH018231', '', '1028184');
+        CorrectGLEntry(2847978, 'VCH018231', '', '1028184');
+        CorrectGLEntry(2848321, 'VCH016582', '', '1024385');
+        CorrectGLEntry(2848322, 'VCH016582', '', '1024385');
+        CorrectGLEntry(2883038, 'VCH016582', 'VCH016594', '1024385');
+        CorrectGLEntry(2883039, 'VCH016582', 'VCH016594', '1024385');
+        CorrectGLEntry(2883040, 'VCH016582', 'VCH016594', '1024385');
+        CorrectGLEntry(2883041, 'VCH016582', 'VCH016594', '1024385');
+        CorrectGLEntry(2883042, 'VCH016582', 'VCH016594', '1024385');
+        CorrectGLEntry(2883043, 'VCH016582', 'VCH016594', '1024385');
+        CorrectGLEntry(2883502, 'VCH018231', 'VCH018245', '1028184');
+        CorrectGLEntry(2883503, 'VCH018231', 'VCH018245', '1028184');
+        CorrectGLEntry(2883504, 'VCH018231', 'VCH018245', '1028184');
+        CorrectGLEntry(2883505, 'VCH018231', 'VCH018245', '1028184');
+        CorrectGLEntry(2883506, 'VCH018231', 'VCH018245', '1028184');
+        CorrectGLEntry(2883507, 'VCH018231', 'VCH018245', '1028184');
+        CorrectGLEntry(2884632, 'VCH022070', 'VCH012910', '1034946');
+        CorrectGLEntry(2884633, 'VCH022070', 'VCH012910', '1034946');
+        CorrectGLEntry(3159687, 'VCH022070', '', '1034946');
+        CorrectGLEntry(3159688, 'VCH022070', '', '1034946');
+        CorrectGLEntry(3161454, 'VCH022070', 'VCH012910', '1034946');
+        CorrectGLEntry(3190643, 'VCH016582', 'VCH016594', '1024385');
+        CorrectGLEntry(3190644, 'VCH016582', 'VCH016594', '1024385');
+        CorrectGLEntry(3190646, 'VCH016582', 'VCH016594', '1024385');
+        CorrectGLEntry(3190647, 'VCH016582', 'VCH016594', '1024385');
+        CorrectGLEntry(3191107, 'VCH018231', 'VCH018245', '1028184');
+        CorrectGLEntry(3191108, 'VCH018231', 'VCH018245', '1028184');
+        CorrectGLEntry(3191110, 'VCH018231', 'VCH018245', '1028184');
+        CorrectGLEntry(3191111, 'VCH018231', 'VCH018245', '1028184');
+        CorrectGLEntry(3192371, 'VCH022070', 'VCH012910', '1034946');
+        CorrectGLEntry(3192372, 'VCH022070', 'VCH012910', '1034946');
+        CorrectGLEntry(3330899, 'VCH018231', '', '1028184');
+        CorrectGLEntry(3330900, 'VCH018231', '', '1028184');
+        CorrectGLEntry(3330901, 'VCH018231', '', '1028184');
+        CorrectGLEntry(3330902, 'VCH018231', '', '1028184');
+        CorrectGLEntry(3330903, 'VCH018231', '', '1028184');
+        CorrectGLEntry(3330904, 'VCH018231', '', '1028184');
+        CorrectGLEntry(3331363, 'VCH016582', '', '1024385');
+        CorrectGLEntry(3331364, 'VCH016582', '', '1024385');
+        CorrectGLEntry(3331365, 'VCH016582', '', '1024385');
+        CorrectGLEntry(3331366, 'VCH016582', '', '1024385');
+        CorrectGLEntry(3331367, 'VCH016582', '', '1024385');
+        CorrectGLEntry(3331368, 'VCH016582', '', '1024385');
+        CorrectGLEntry(3359865, 'VCH022070', '', '1034946');
+        CorrectGLEntry(3359866, 'VCH022070', '', '1034946');
     end;
 
     // Entry No., Document No.

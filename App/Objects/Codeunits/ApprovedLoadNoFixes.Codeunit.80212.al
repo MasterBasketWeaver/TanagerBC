@@ -174,7 +174,7 @@ codeunit 80212 "BA Approved Load No. Fixes"
             PopulateEntryLoadNos.CustomerLedgerEntryLoadNoFieldNo(), EntryNo, DocumentNo, ExpectedLoadNo, NewLoadNo);
     end;
 
-    local procedure CorrectVendorLedgerEntry(EntryNo: Integer; DocumentNo: Code[20]; ExpectedLoadNo: Code[20]; NewLoadNo: Code[20])
+    procedure CorrectVendorLedgerEntry(EntryNo: Integer; DocumentNo: Code[20]; ExpectedLoadNo: Code[20]; NewLoadNo: Code[20])
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
     begin
