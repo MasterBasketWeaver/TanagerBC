@@ -33,6 +33,7 @@ permissionset 80200 "BA Factor Comp. Mgt."
         codeunit "BA Load No. List 3 Fixes" = X,
         codeunit "BA Load No. List 4 Fixes" = X,
         codeunit "BA Load No. List 3 Rest Fixes" = X,
+        codeunit "BA Load No. List 5 Fixes" = X,
         codeunit "BA Load No. List 6 Fixes" = X,
         table "BA Load No. Fix Log" = X,
         tabledata "BA Load No. Fix Log" = R,

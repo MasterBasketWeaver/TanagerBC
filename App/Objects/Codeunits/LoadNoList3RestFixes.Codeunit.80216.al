@@ -1,7 +1,7 @@
 codeunit 80216 "BA Load No. List 3 Rest Fixes"
 {
     // The G/L entries that balance the entries of the client's third Load No. list (the listed ones were corrected by
-    // 28.0.1.31), and entry 35750, which the client approved by name, run once by the upgrade to 28.0.1.33. The entries are
+    // 28.0.1.31), and entry 35750, which the client approved by name, run once by the upgrade to 28.0.1.34. The entries are
     // split over several procedures to keep each one a size the compiler handles.
     Access = Internal;
 

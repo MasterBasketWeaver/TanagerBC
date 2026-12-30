@@ -1,7 +1,7 @@
 codeunit 80214 "BA Load No. List 4 Fixes"
 {
     // The G/L entries of the client's fourth Load No. list and the entries that balance them, and the list's blank Reason
-    // Codes, run once by the upgrade to 28.0.1.33. The entries are split over several procedures to keep each one a size
+    // Codes, run once by the upgrade to 28.0.1.34. The entries are split over several procedures to keep each one a size
     // the compiler handles.
     Access = Internal;
 

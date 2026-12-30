@@ -1,6 +1,6 @@
 codeunit 80217 "BA Load No. List 6 Fixes"
 {
-    // The G/L entries of the client's sixth Load No. list (Load No. only), run once by the upgrade to 28.0.1.33 after
+    // The G/L entries of the client's sixth Load No. list (Load No. only), run once by the upgrade to 28.0.1.34 after
     // lists 3 and 4. 11 more entries of the list are corrected to the same load by list 4 (codeunit 80214).
     Access = Internal;
 

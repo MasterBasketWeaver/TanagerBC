@@ -12,6 +12,7 @@ codeunit 80204 "BA Upgrade"
         FixLoadNoList3();
         FixLoadNoList3Rest();
         FixLoadNoList4();
+        FixLoadNoList5();
         FixLoadNoList6();
     end;
 
@@ -70,6 +71,20 @@ codeunit 80204 "BA Upgrade"
         UpgradeTag.SetUpgradeTag(LoadNoList3RestFixesTagTok);
     end;
 
+    local procedure FixLoadNoList5()
+    var
+        ApprovedLoadNoFixes: Codeunit "BA Approved Load No. Fixes";
+        LoadNoList5Fixes: Codeunit "BA Load No. List 5 Fixes";
+        UpgradeTag: Codeunit "Upgrade Tag";
+    begin
+        if not ApprovedLoadNoFixes.IsApprovedCompany() then
+            exit;
+        if UpgradeTag.HasUpgradeTag(LoadNoList5FixesTagTok) then
+            exit;
+        LoadNoList5Fixes.CorrectEntries();
+        UpgradeTag.SetUpgradeTag(LoadNoList5FixesTagTok);
+    end;
+
     local procedure FixLoadNoList6()
     var
         ApprovedLoadNoFixes: Codeunit "BA Approved Load No. Fixes";
@@ -89,5 +104,6 @@ codeunit 80204 "BA Upgrade"
         LoadNoList3FixesTagTok: Label 'BA-LoadNoList3Listed-20261229', Locked = true;
         LoadNoList3RestFixesTagTok: Label 'BA-LoadNoList3Rest-20261230', Locked = true;
         LoadNoList4FixesTagTok: Label 'BA-LoadNoList4Release-20261230', Locked = true;
+        LoadNoList5FixesTagTok: Label 'BA-LoadNoList5Release-20261230', Locked = true;
         LoadNoList6FixesTagTok: Label 'BA-LoadNoList6-20261230', Locked = true;
 }
